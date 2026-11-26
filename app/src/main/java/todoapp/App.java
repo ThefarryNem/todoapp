@@ -1,12 +1,12 @@
-package org.todoapp;
+package todoapp;
 
 import java.io.IOException;
 import java.sql.*;
 
 import org.apache.catalina.LifecycleException;
 import org.apache.catalina.startup.Tomcat;
-import org.todoapp.pool.ConnectionPool;
-import org.todoapp.pool.ConnectionPoolImpl;
+import todoapp.pool.ConnectionPool;
+import todoapp.pool.ConnectionPoolImpl;
 
 import jakarta.annotation.Nullable;
 

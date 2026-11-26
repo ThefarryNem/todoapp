@@ -1,4 +1,4 @@
-package org.todoapp;
+package todoapp;
 
 import java.io.IOException;
 import java.nio.file.Files;

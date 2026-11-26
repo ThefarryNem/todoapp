@@ -1,4 +1,4 @@
-package org.todoapp.pool;
+package todoapp.pool;
 
 import java.sql.SQLException;
 

@@ -1,6 +1,6 @@
-package org.todoapp;
+package todoapp;
 
-import org.todoapp.pool.ConnectionPool;
+import todoapp.pool.ConnectionPool;
 
 public record AppContext(ConnectionPool ConnectionPool) {
 	@Override

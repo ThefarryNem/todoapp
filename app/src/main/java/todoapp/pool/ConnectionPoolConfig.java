@@ -1,4 +1,4 @@
-package org.todoapp.pool;
+package todoapp.pool;
 
 public record ConnectionPoolConfig(String jdbcUrl,
 		String dbUserName,
