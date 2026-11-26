@@ -25,13 +25,6 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 	private final AtomicInteger totalConnectionCount = new AtomicInteger();
 	private final AtomicBoolean closed = new AtomicBoolean();
 
-	/**
-	 * Guards the pool lifecycle. {@link #getConnection()} and
-	 * {@link #releaseConnection(PooledConnection)} take the read lock;
-	 * {@link #close()} takes the write lock. This makes close() wait for any
-	 * in-flight acquire/release, and makes acquires block (or fail) once close
-	 * has begun.
-	 */
 	private final ReentrantReadWriteLock lifecycleLock = new ReentrantReadWriteLock();
 
 	public ConnectionPoolImpl(
