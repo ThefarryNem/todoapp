@@ -1,0 +1,23 @@
+# Ignore Gradle project-specific cache directory
+.gradle
+
+# Ignore Gradle build output directory
+build
+
+# Ignore Kotlin plugin data
+.kotlin
+
+# Go figure
+.env
+
+# Don't commit this, its purely for note taking
+sql-queries
+
+# Ignore compiled .class binaries
+app/bin/
+
+# ignore helper scripts for launching and closing the DB
+*-db.sh
+
+# i think this is used by jdtls??
+.settings
