@@ -1,4 +1,4 @@
-package todoapp.model.dto;
+package todoapp;
 
 import java.sql.Timestamp;
 import java.util.List;
@@ -23,7 +23,6 @@ public final class Dtos {
 
 		private Users() {
 		}
-
 	}
 
 	public final class Workspaces {
