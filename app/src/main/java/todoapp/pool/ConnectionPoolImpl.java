@@ -2,11 +2,10 @@ package todoapp.pool;
 
 import java.sql.SQLException;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
-
-import jakarta.annotation.Nullable;
 
 public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 
@@ -22,26 +21,25 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 	private final ConcurrentLinkedQueue<PooledConnection> unusedConnections = new ConcurrentLinkedQueue<>();
 	private final ConcurrentLinkedQueue<PooledConnection> usedConnections = new ConcurrentLinkedQueue<>();
 
-	private final AtomicInteger totalConnectionCount = new AtomicInteger();
 	private final AtomicBoolean closed = new AtomicBoolean();
 
 	private final ReentrantReadWriteLock lifecycleLock = new ReentrantReadWriteLock();
+	private final Semaphore permits;
 
-	public ConnectionPoolImpl(
-			ConnectionPoolConfig cfg) throws SQLException {
-
-		this.jdbcUrl = cfg.jdbcUrl();
-		this.dbUsername = cfg.jdbcUrl();
-		this.dbPassword = cfg.dbPassword();
-		this.maxPoolSize = cfg.maxPoolSize();
-		this.connectionValidationTimeoutSeconds = cfg.connectionValidationTimeoutSeconds();
-		this.connectionIdleThresholdMillis = cfg.connectionIdleThresholdMillis();
-		this.connectionMaxLifetimeMillis = cfg.connectionMaxLifetimeMillis();
+	public ConnectionPoolImpl(ConnectionPoolConfig cfg)
+			throws SQLException {
+		jdbcUrl = cfg.jdbcUrl();
+		dbUsername = cfg.jdbcUrl();
+		dbPassword = cfg.dbPassword();
+		maxPoolSize = cfg.maxPoolSize();
+		connectionValidationTimeoutSeconds = cfg.connectionValidationTimeoutSeconds();
+		connectionIdleThresholdMillis = cfg.connectionIdleThresholdMillis();
+		connectionMaxLifetimeMillis = cfg.connectionMaxLifetimeMillis();
+		permits = new Semaphore(maxPoolSize);
 
 		try {
 			for (int i = 0; i < cfg.initialPoolSize(); i++) {
 				unusedConnections.add(createConnection());
-				totalConnectionCount.incrementAndGet();
 			}
 		} catch (SQLException e) {
 			// rollback partial initialization so we don't leak connections.
@@ -53,119 +51,94 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 					e.addSuppressed(suppressed);
 				}
 			}
-			totalConnectionCount.set(0);
 			throw e;
 		}
 	}
 
 	@Override
-	public @Nullable PooledConnection getConnection() throws SQLException {
+	public PooledConnection getConnection(int timeoutMs)
+			throws SQLException, PoolExhaustedException, InterruptedException {
 		lifecycleLock.readLock().lock();
 		try {
 			if (closed.get()) {
 				throw new IllegalStateException("Pool is closed, but attempted to get connection.");
 			}
 
-			// Try to reuse an idle connection. Discard stale ones and keep going.
-			while (true) {
-				PooledConnection connection = unusedConnections.poll();
-				if (connection == null) {
-					break;
-				}
-				if (isReusable(connection)) {
-					usedConnections.add(connection);
-					return connection;
-				}
-
-				// at this point the connection is stale, we delete it.
-				totalConnectionCount.decrementAndGet();
-				try {
-					connection.destroy();
-				} catch (SQLException e) {
-					// TODO: log
-				}
+			if (!permits.tryAcquire(timeoutMs, TimeUnit.MILLISECONDS)) {
+				throw new PoolExhaustedException(
+						"Attempted to get a connection, but timed out after " + timeoutMs + "ms");
 			}
 
-			// at this point there are no connections in the unused pool.
-			// try to create new connection
-			int reservedCount = totalConnectionCount.incrementAndGet();
-			if (reservedCount > maxPoolSize) {
-				totalConnectionCount.decrementAndGet();
-				return null;
-			}
+			boolean handedOut = false;
 
-			PooledConnection created;
 			try {
-				created = createConnection();
-			} catch (SQLException e) {
-				totalConnectionCount.decrementAndGet();
-				throw e;
+				PooledConnection connection = borrowOrCreate();
+				handedOut = true;
+				return connection;
+			} finally {
+				if (!handedOut)
+					permits.release();
 			}
-
-			usedConnections.add(created);
-			return created;
 		} finally {
-			lifecycleLock.readLock().unlock();
+			lifecycleLock.writeLock().unlock();
 		}
 	}
 
-	@Override
-	public boolean releaseConnection(PooledConnection connection) {
-		if (connection == null) {
-			// TODO: log
-			return false;
+	private PooledConnection borrowOrCreate() throws SQLException {
+		while (true) {
+			PooledConnection connection = unusedConnections.poll();
+			if (connection == null) {
+				break;
+			}
+			if (isReusable(connection)) {
+				usedConnections.add(connection);
+				return connection;
+			}
+
+			// at this point the connection is stale, we delete it.
+			try {
+				connection.destroy();
+			} catch (SQLException e) {
+				// TODO: log
+			}
 		}
+
+		PooledConnection created = createConnection();
+		usedConnections.add(created);
+		return created;
+	}
+
+	@Override
+	public boolean releaseConnection(PooledConnection connection) throws SQLException {
+		if (connection == null)
+			return false;
 
 		lifecycleLock.readLock().lock();
 		try {
-			if (!usedConnections.remove(connection)) {
+			if (!usedConnections.remove(connection))
 				return false;
-			}
 
-			if (closed.get()) {
-				// pool is closed, so we destroy this connection.
-				// TODO: log this occursence
-				totalConnectionCount.decrementAndGet();
-				try {
-					connection.destroy();
-				} catch (SQLException e) {
-					// TODO: log
-				}
-				return true;
-			}
-
-			if (!isReusable(connection)) {
-				// connection is too old or is too idle, so we destroy it
-				totalConnectionCount.decrementAndGet();
-				try {
-					connection.destroy();
-				} catch (SQLException e) {
-					// TODO: log
-				}
-				return true;
-			}
-
-			// reset connection state before returning it.
 			try {
+				if (closed.get() || !isReusable(connection)) {
+					try {
+						connection.destroy();
+					} catch (SQLException e) {
+						// TODO: log
+					}
+					return true;
+				}
 				var raw = connection.raw();
 				if (!raw.getAutoCommit()) {
 					raw.rollback();
 				}
 				raw.setAutoCommit(true);
-			} catch (SQLException e) {
-				// TODO: log
-				totalConnectionCount.decrementAndGet();
-				try {
-					connection.destroy();
-				} catch (SQLException suppressed) {
-					e.addSuppressed(suppressed);
-				}
-				return true;
-			}
+				connection.markReturned();
 
-			connection.markReturned();
-			unusedConnections.add(connection);
-			return true;
+				unusedConnections.add(connection);
+				return true;
+			} finally {
+				permits.release();
+			}
 		} finally {
 			lifecycleLock.readLock().unlock();
 		}
@@ -177,7 +150,8 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 	public void close() throws SQLException {
 		lifecycleLock.writeLock().lock();
 		try {
-			if (!closed.compareAndSet(false, true)) {
+			var isOpen = closed.compareAndSet(false, true);
+			if (!isOpen) {
 				// pool is already closed.
 				return;
 			}
@@ -189,7 +163,6 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 			SQLException first = null;
 			PooledConnection connection;
 			while ((connection = unusedConnections.poll()) != null) {
-				totalConnectionCount.decrementAndGet();
 				try {
 					connection.destroy();
 				} catch (SQLException e) {
@@ -197,10 +170,14 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 						first = e;
 					else
 						first.addSuppressed(e);
+				} finally {
+					permits.release();
+
 				}
 			}
 
 			if (!usedConnections.isEmpty()) {
+				// we called close while there are some used connections
 				// TODO: log
 			}
 
@@ -212,23 +189,19 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 		}
 	}
 
-	public int getTotalConnectionCount() {
-		return totalConnectionCount.get();
-	}
-
-	private boolean isReusable(PooledConnection c) {
+	private boolean isReusable(PooledConnection connection) {
 		long now = System.currentTimeMillis();
 
-		if (now - c.createdAt() > connectionMaxLifetimeMillis) {
+		if (now - connection.createdAt() > connectionMaxLifetimeMillis) {
 			return false;
 		}
 
-		if (now - c.lastReturnedAt() <= connectionIdleThresholdMillis) {
+		if (now - connection.lastReturnedAt() <= connectionIdleThresholdMillis) {
 			return true;
 		}
 
 		try {
-			return c.raw().isValid(connectionValidationTimeoutSeconds);
+			return connection.raw().isValid(connectionValidationTimeoutSeconds);
 		} catch (SQLException e) {
 			// TODO: log
 			return false;
