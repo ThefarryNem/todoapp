@@ -6,27 +6,30 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.Optional;
 
-import todoapp.model.dto.Dtos.Users.RegisterRequestDto;
-import todoapp.model.dto.Dtos.Users.UserResponseDto;
+import todoapp.Dtos.Users.RegisterRequestDto;
+import todoapp.Dtos.Users.UserResponseDto;
 import todoapp.pool.ConnectionPool;
 import todoapp.pool.PooledConnection;
 
 public class UserDao {
 	private final ConnectionPool pool;
+	private final int connectionTimeoutMs;
 
-	public UserDao(ConnectionPool pool) {
+	public UserDao(ConnectionPool pool, int connectionTimeoutMs) {
 		this.pool = pool;
+		this.connectionTimeoutMs = connectionTimeoutMs;
 	}
 
 	public UserResponseDto create(
 			RegisterRequestDto request,
-			String passwordHash) throws SQLException {
+			String passwordHash) throws SQLException, InterruptedException {
 		String sql = """
 				INSERT INTO users (email, password_hash)
 				VALUES (?, ?)
 				RETURNING id, email, created_at
 				""";
-		try (PooledConnection connection = pool.getConnection();
+
+		try (PooledConnection connection = pool.getConnection(connectionTimeoutMs);
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setString(1, request.email());
@@ -41,14 +44,14 @@ public class UserDao {
 		}
 	}
 
-	public Optional<UserResponseDto> findById(long id) throws SQLException {
+	public Optional<UserResponseDto> findById(long id) throws SQLException, InterruptedException {
 		String sql = """
 				SELECT id, email, created_at
 				FROM users
 				WHERE id = ?
 				""";
 
-		try (PooledConnection connection = pool.getConnection();
+		try (PooledConnection connection = pool.getConnection(connectionTimeoutMs);
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, id);
@@ -62,14 +65,14 @@ public class UserDao {
 	}
 
 	public Optional<CredentialRecord> findCredentialsByEmail(String email)
-			throws SQLException {
+			throws SQLException, InterruptedException {
 		String sql = """
 				SELECT id, email, password_hash, created_at
 				FROM users
 				WHERE email = ?
 				""";
 
-		try (PooledConnection connection = pool.getConnection();
+		try (PooledConnection connection = pool.getConnection(connectionTimeoutMs);
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setString(1, email);
