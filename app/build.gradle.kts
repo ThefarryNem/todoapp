@@ -2,6 +2,7 @@
 
 plugins {
     // Apply the application plugin to add support for building a CLI application in Java.
+	java
     application
 }
 
@@ -25,6 +26,8 @@ dependencies {
 	// jakarta
 	implementation("jakarta.servlet:jakarta.servlet-api:6.1.0")
 
+	// config parsers
+	implementation("org.tomlj:tomlj:2.2.0")
 	implementation("io.github.cdimascio:dotenv-java:3.2.0")
 }
 
@@ -37,6 +40,6 @@ java {
 
 application {
     // Define the main class for the application.
-    mainClass = "org.todoapp.App"
+    mainClass = "todoapp.App"
 }
 
