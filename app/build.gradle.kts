@@ -22,6 +22,8 @@ dependencies {
 	implementation("org.postgresql:postgresql:42.7.14")
 	// Embedded Tomcat
     implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.26")
+	// Jasper, the tomcat jsp engine
+	implementation("org.apache.tomcat.embed:tomcat-embed-jasper:11.0.26")
 
 	// jakarta
 	implementation("jakarta.servlet:jakarta.servlet-api:6.1.0")

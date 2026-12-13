@@ -1,4 +1,4 @@
-package todoapp;
+package todoapp.servlets;
 
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -12,8 +12,8 @@ public class HelloServlet extends HttpServlet {
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
 		resp.setContentType("text/plain");
-		try (PrintWriter out = resp.getWriter()) {
-			out.println("Hello from Jakarta Servlet!");
+		try (var outWriter = resp.getWriter()) {
+			outWriter.println("Hello from Jakarta Servlet!");
 		}
 	}
 }
