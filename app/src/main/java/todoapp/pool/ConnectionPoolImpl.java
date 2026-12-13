@@ -8,15 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
-
-	private final String jdbcUrl;
-	private final String dbUsername;
-	private final String dbPassword;
-
-	private final int maxPoolSize;
-	private final int connectionValidationTimeoutSeconds;
-	private final long connectionIdleThresholdMillis;
-	private final long connectionMaxLifetimeMillis;
+	private final ConnectionPoolConfig cfg;
 
 	private final ConcurrentLinkedQueue<PooledConnection> unusedConnections = new ConcurrentLinkedQueue<>();
 	private final ConcurrentLinkedQueue<PooledConnection> usedConnections = new ConcurrentLinkedQueue<>();
@@ -28,14 +20,8 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 
 	public ConnectionPoolImpl(ConnectionPoolConfig cfg)
 			throws SQLException {
-		jdbcUrl = cfg.jdbcUrl();
-		dbUsername = cfg.jdbcUrl();
-		dbPassword = cfg.dbPassword();
-		maxPoolSize = cfg.maxPoolSize();
-		connectionValidationTimeoutSeconds = cfg.connectionValidationTimeoutSeconds();
-		connectionIdleThresholdMillis = cfg.connectionIdleThresholdMillis();
-		connectionMaxLifetimeMillis = cfg.connectionMaxLifetimeMillis();
-		permits = new Semaphore(maxPoolSize);
+		this.cfg = cfg;
+		permits = new Semaphore(cfg.maxPoolSize());
 
 		try {
 			for (int i = 0; i < cfg.initialPoolSize(); i++) {
@@ -192,16 +178,16 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 	private boolean isReusable(PooledConnection connection) {
 		long now = System.currentTimeMillis();
 
-		if (now - connection.createdAt() > connectionMaxLifetimeMillis) {
+		if (now - connection.createdAt() > cfg.connectionMaxLifetimeMillis()) {
 			return false;
 		}
 
-		if (now - connection.lastReturnedAt() <= connectionIdleThresholdMillis) {
+		if (now - connection.lastReturnedAt() <= cfg.connectionIdleThresholdMillis()) {
 			return true;
 		}
 
 		try {
-			return connection.raw().isValid(connectionValidationTimeoutSeconds);
+			return connection.raw().isValid(cfg.connectionValidationTimeoutSeconds());
 		} catch (SQLException e) {
 			// TODO: log
 			return false;
@@ -209,6 +195,6 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 	}
 
 	private PooledConnection createConnection() throws SQLException {
-		return new PooledConnection(this, jdbcUrl, dbUsername, dbPassword);
+		return new PooledConnection(this, cfg.jdbcUrl(), cfg.dbUserName(), cfg.dbPassword());
 	}
 }
