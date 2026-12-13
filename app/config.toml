@@ -1,22 +1,18 @@
 [env]
-filepath = "./.env"
+filepath = "./.env" # relative to process' working directory
+# contains dbUsername and dbPassword
+# typically, when using `gradle run`, the working directory is project-root/app/
 
 [database]
 server = "localhost"
 port = 5432
 name = "postgres"
 
-initial_pool_size = 5
-max_pool_size = 15
+[database.pool]
+initial_size = 5
+max_size = 15
 
-# set to 0 to disable timeout
-connection_validation_timeout_seconds = 5
-
-# time for which a connection may be idle
-# before being rendered non-reusable
-connection_idle_threshold_millis = 5000
-
-connection_max_lifetime_millis = 30000
-
-[connection]
-default_timeout_millis = 5000
+validation_timeout_millis = 1500  # set to 0 to disable timeout
+idle_threshold_millis = 600000    # time for which a connection may be idle before being rendered non-reusable
+max_lifetime_millis = 1800000
+acquisition_timeout_millis = 5000

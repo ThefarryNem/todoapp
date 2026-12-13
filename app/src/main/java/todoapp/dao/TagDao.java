@@ -1,9 +1,5 @@
 package todoapp.dao;
 
-import todoapp.pool.ConnectionPool;
-import todoapp.Dtos.Tags.CreateTagRequestDto;
-import todoapp.Dtos.Tags.TagResponseDto;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -12,13 +8,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public final class TagDao {
-	private final ConnectionPool connectionPool;
-	private final int connectionTimeoutMs;
+import todoapp.Dtos.Tags.CreateTagRequestDto;
+import todoapp.Dtos.Tags.TagResponseDto;
+import todoapp.pool.ConnectionPool;
 
-	public TagDao(ConnectionPool connectionPool, int timeoutMs) {
-		this.connectionPool = connectionPool;
-		this.connectionTimeoutMs = timeoutMs;
+public final class TagDao {
+	private final ConnectionPool pool;
+
+	public TagDao(ConnectionPool pool) {
+		this.pool = pool;
 	}
 
 	/**
@@ -58,7 +56,7 @@ public final class TagDao {
 				WHERE id = ?
 				""";
 
-		try (var connection = connectionPool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, tagId);
@@ -82,7 +80,7 @@ public final class TagDao {
 
 		List<TagResponseDto> tags = new ArrayList<>();
 
-		try (var connection = connectionPool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, workspaceId);
@@ -109,7 +107,7 @@ public final class TagDao {
 
 		List<TagResponseDto> tags = new ArrayList<>();
 
-		try (var connection = connectionPool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, noteId);

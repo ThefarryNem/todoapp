@@ -5,40 +5,43 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
 
-import todoapp.Dtos.Users.UserWithCredentialsDto;
 import todoapp.Dtos.Users.RegisterRequestDto;
 import todoapp.Dtos.Users.UserResponseDto;
+import todoapp.Dtos.Users.UserWithCredentialsDto;
 import todoapp.pool.ConnectionPool;
 
 public class UserDao {
 	private final ConnectionPool pool;
-	private final int connectionTimeoutMs;
 
-	public UserDao(ConnectionPool pool, int connectionTimeoutMs) {
+	public UserDao(ConnectionPool pool) {
 		this.pool = pool;
-		this.connectionTimeoutMs = connectionTimeoutMs;
 	}
 
 	public UserResponseDto create(
 			RegisterRequestDto request,
-			String passwordHash) throws SQLException, InterruptedException {
+			String passwordHash) throws SQLException, InterruptedException, DuplicateEmailException {
 		String sql = """
 				INSERT INTO users (email, password_hash)
 				VALUES (?, ?)
 				RETURNING id, email, created_at
 				""";
 
-		try (var connection = pool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setString(1, request.email());
 			statement.setString(2, passwordHash);
 
-			try (ResultSet result = statement.executeQuery()) {
+			try (var result = statement.executeQuery()) {
 				if (!result.next()) {
 					throw new SQLException("Creating user returned no row");
 				}
 				return mapUser(result);
+			} catch (SQLException e) {
+				if ("23505".equals(e.getSQLState())) {
+					throw new DuplicateEmailException(request.email(), e);
+				}
+				throw e;
 			}
 		}
 	}
@@ -50,7 +53,7 @@ public class UserDao {
 				WHERE id = ?
 				""";
 
-		try (var connection = pool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, id);
@@ -71,7 +74,7 @@ public class UserDao {
 				WHERE email = ?
 				""";
 
-		try (var connection = pool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setString(1, email);

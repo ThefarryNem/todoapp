@@ -1,28 +1,29 @@
 package todoapp.service;
 
-import todoapp.dao.WorkspaceDao;
-import todoapp.dao.WorkspaceMembersDao;
-import todoapp.Dtos.Workspaces.*;
-import todoapp.pool.ConnectionPool;
-
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 
+import todoapp.Dtos.Workspaces.AddWorkspaceMemberRequestDto;
+import todoapp.Dtos.Workspaces.CreateWorkspaceRequestDto;
+import todoapp.Dtos.Workspaces.Role;
+import todoapp.Dtos.Workspaces.WorkspaceMemberResponseDto;
+import todoapp.Dtos.Workspaces.WorkspaceResponseDto;
+import todoapp.dao.WorkspaceDao;
+import todoapp.dao.WorkspaceMembersDao;
+import todoapp.pool.ConnectionPool;
+
 public final class WorkspaceService {
 	private final ConnectionPool connectionPool;
-	private final int timeoutMs;
 
 	private final WorkspaceDao workspaceDao;
 	private final WorkspaceMembersDao workspaceMemberDao;
 
 	public WorkspaceService(
 			ConnectionPool connectionPool,
-			int timeoutMs,
 			WorkspaceDao workspaceDao,
 			WorkspaceMembersDao workspaceMemberDao) {
 		this.connectionPool = connectionPool;
-		this.timeoutMs = timeoutMs;
 		this.workspaceDao = workspaceDao;
 		this.workspaceMemberDao = workspaceMemberDao;
 	}
@@ -30,7 +31,7 @@ public final class WorkspaceService {
 	public WorkspaceResponseDto createWorkspace(
 			CreateWorkspaceRequestDto request,
 			long creatorUserId) throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			connection.setAutoCommit(false);
 
 			try {
@@ -57,7 +58,7 @@ public final class WorkspaceService {
 			long requestingUserId,
 			Role role) throws SQLException, InterruptedException {
 
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			connection.setAutoCommit(false);
 
 			try {
@@ -84,7 +85,7 @@ public final class WorkspaceService {
 		if (targetUserId == requestingUserId)
 			throw new IllegalArgumentException("User #" + requestingUserId + " tried changing their own role.");
 
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			connection.setAutoCommit(false);
 
 			try {
@@ -111,7 +112,7 @@ public final class WorkspaceService {
 			long requestingUserId,
 			long targetUserId) throws SQLException, InterruptedException {
 
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			connection.setAutoCommit(false);
 
 			try {
@@ -137,7 +138,7 @@ public final class WorkspaceService {
 			long workspaceId,
 			long requestingUserId) throws SQLException, InterruptedException {
 
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			boolean isMember = workspaceMemberDao.getUserRole(connection, workspaceId, requestingUserId)
 					.isPresent();
 			if (!isMember) {

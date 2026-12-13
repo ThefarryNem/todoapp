@@ -1,7 +1,5 @@
 package todoapp.dao;
 
-import todoapp.pool.ConnectionPool;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -10,13 +8,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 
-public final class NoteTagsDao {
-	private final ConnectionPool connectionPool;
-	private final int timeoutMs;
+import todoapp.pool.ConnectionPool;
 
-	public NoteTagsDao(ConnectionPool connectionPool, int timeoutMs) {
-		this.connectionPool = connectionPool;
-		this.timeoutMs = timeoutMs;
+public final class NoteTagsDao {
+	private final ConnectionPool pool;
+
+	public NoteTagsDao(ConnectionPool pool) {
+		this.pool = pool;
 	}
 
 	/**
@@ -74,7 +72,7 @@ public final class NoteTagsDao {
 
 		List<Long> tagIds = new ArrayList<>();
 
-		try (var connection = connectionPool.getConnection(timeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, noteId);

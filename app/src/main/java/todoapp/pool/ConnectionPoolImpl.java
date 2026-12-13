@@ -42,7 +42,7 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 	}
 
 	@Override
-	public PooledConnection getConnection(int timeoutMs)
+	public PooledConnection getConnection()
 			throws SQLException, PoolExhaustedException, InterruptedException {
 		lifecycleLock.readLock().lock();
 		try {
@@ -50,9 +50,10 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 				throw new IllegalStateException("Pool is closed, but attempted to get connection.");
 			}
 
-			if (!permits.tryAcquire(timeoutMs, TimeUnit.MILLISECONDS)) {
+			if (!permits.tryAcquire(cfg.connectionAquisitionTimeousMillis(), TimeUnit.MILLISECONDS)) {
 				throw new PoolExhaustedException(
-						"Attempted to get a connection, but timed out after " + timeoutMs + "ms");
+						"Attempted to get a connection, but timed out after " + cfg.connectionAquisitionTimeousMillis()
+								+ "ms");
 			}
 
 			boolean handedOut = false;

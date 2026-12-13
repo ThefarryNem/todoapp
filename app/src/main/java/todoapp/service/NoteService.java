@@ -1,29 +1,28 @@
 package todoapp.service;
 
-import todoapp.Dtos.Notes.*;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+
+import todoapp.Dtos.Notes.CreateNoteRequestDto;
+import todoapp.Dtos.Notes.NoteResponseDto;
+import todoapp.Dtos.Notes.UpdateNoteRequestDto;
 import todoapp.Dtos.Workspaces.Role;
 import todoapp.dao.NoteDao;
 import todoapp.dao.WorkspaceMembersDao;
 import todoapp.pool.ConnectionPool;
 
-import java.sql.SQLException;
-import java.util.List;
-import java.util.Optional;
-
 public final class NoteService {
 	private final ConnectionPool connectionPool;
-	private final int timeoutMs;
 
 	private final NoteDao noteDao;
 	private final WorkspaceMembersDao workspaceMemberDao;
 
 	public NoteService(
 			ConnectionPool connectionPool,
-			int timeoutMs,
 			NoteDao noteDao,
 			WorkspaceMembersDao workspaceMemberDao) {
 		this.connectionPool = connectionPool;
-		this.timeoutMs = timeoutMs;
 		this.noteDao = noteDao;
 		this.workspaceMemberDao = workspaceMemberDao;
 	}
@@ -48,7 +47,7 @@ public final class NoteService {
 			CreateNoteRequestDto request) throws SQLException, InterruptedException {
 		throwIfNotEditor(workspaceId, request.createdById());
 
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			return noteDao.create(connection, workspaceId, request);
 		}
 	}
@@ -72,7 +71,7 @@ public final class NoteService {
 				request.status(),
 				requestingUserId);
 
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			return noteDao.update(connection, noteId, sanitized)
 					.orElseThrow(() -> new IllegalStateException("Note " + noteId + " not found"));
 		}
@@ -85,7 +84,7 @@ public final class NoteService {
 
 		throwIfNotEditor(existing.workspaceId(), requestingUserId);
 
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			if (!noteDao.delete(connection, noteId)) {
 				throw new IllegalStateException("Note " + noteId + " not found");
 			}
@@ -96,7 +95,7 @@ public final class NoteService {
 
 	private void throwIfNotMember(long workspaceId, long userId)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			Optional<Role> role = workspaceMemberDao.getUserRole(connection, workspaceId, userId);
 			if (role.isEmpty()) {
 				throw new SecurityException(
@@ -107,7 +106,7 @@ public final class NoteService {
 
 	private void throwIfNotEditor(long workspaceId, long userId)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			Role role = workspaceMemberDao.getUserRole(connection, workspaceId, userId)
 					.orElseThrow(() -> new SecurityException(
 							"User " + userId + " is not a member of workspace " + workspaceId));

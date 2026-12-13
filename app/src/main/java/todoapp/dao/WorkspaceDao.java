@@ -8,16 +8,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import todoapp.Dtos.Workspaces.*;
+import todoapp.Dtos.Workspaces.CreateWorkspaceRequestDto;
+import todoapp.Dtos.Workspaces.UpdateWorkspaceRequestDto;
+import todoapp.Dtos.Workspaces.WorkspaceResponseDto;
 import todoapp.pool.ConnectionPool;
 
 public final class WorkspaceDao {
 	private final ConnectionPool pool;
-	private final int connectionTimeoutMs;
 
-	public WorkspaceDao(ConnectionPool pool, int connectionTimeoutMs) {
+	public WorkspaceDao(ConnectionPool pool) {
 		this.pool = pool;
-		this.connectionTimeoutMs = connectionTimeoutMs;
 	}
 
 	public WorkspaceResponseDto create(
@@ -52,7 +52,7 @@ public final class WorkspaceDao {
 				WHERE id = ?
 				""";
 
-		try (var connection = pool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, id);
@@ -78,7 +78,7 @@ public final class WorkspaceDao {
 
 		List<WorkspaceResponseDto> workspaces = new ArrayList<>();
 
-		try (var connection = pool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, userId);
@@ -103,7 +103,7 @@ public final class WorkspaceDao {
 				RETURNING id, name, created_by, created_at
 				""";
 
-		try (var connection = pool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setString(1, request.workspaceName());
@@ -120,7 +120,7 @@ public final class WorkspaceDao {
 	public boolean delete(long id) throws SQLException, InterruptedException {
 		String sql = "DELETE FROM workspaces WHERE id = ?";
 
-		try (var connection = pool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, id);

@@ -1,5 +1,9 @@
 package todoapp.service;
 
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.List;
+
 import todoapp.Dtos.Notes.NoteResponseDto;
 import todoapp.Dtos.Tags.AddTagToNoteDto;
 import todoapp.Dtos.Tags.CreateTagRequestDto;
@@ -13,15 +17,10 @@ import todoapp.dao.TagDao;
 import todoapp.dao.WorkspaceMembersDao;
 import todoapp.pool.ConnectionPool;
 
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.List;
-
 public final class TagService {
 	private static final int MAX_TAG_NAME_LENGTH = 32;
 
 	private final ConnectionPool connectionPool;
-	private final int timeoutMs;
 	private final TagDao tagDao;
 	private final NoteTagsDao noteTagsDao;
 	private final NoteDao noteDao;
@@ -29,13 +28,11 @@ public final class TagService {
 
 	public TagService(
 			ConnectionPool connectionPool,
-			int timeoutMs,
 			TagDao tagDao,
 			NoteTagsDao noteTagsDao,
 			NoteDao noteDao,
 			WorkspaceMembersDao workspaceMemberDao) {
 		this.connectionPool = connectionPool;
-		this.timeoutMs = timeoutMs;
 		this.tagDao = tagDao;
 		this.noteTagsDao = noteTagsDao;
 		this.noteDao = noteDao;
@@ -55,7 +52,7 @@ public final class TagService {
 		String tagName = normalizeTagName(request.tagName());
 		CreateTagRequestDto sanitized = new CreateTagRequestDto(workspaceId, tagName);
 
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			requireEditor(connection, workspaceId, userId);
 			return tagDao.create(connection, sanitized);
 		}
@@ -63,7 +60,7 @@ public final class TagService {
 
 	public void deleteTag(long workspaceId, long tagId, long userId)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			requireEditor(connection, workspaceId, userId);
 
 			if (!tagDao.deleteTag(connection, workspaceId, tagId)) {
@@ -75,7 +72,7 @@ public final class TagService {
 
 	public void addTagToNote(long userId, AddTagToNoteDto request)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			requireEditor(connection, request.workspaceId(), userId);
 
 			boolean added = noteTagsDao.add(
@@ -93,7 +90,7 @@ public final class TagService {
 
 	public void removeTagFromNote(long userId, RemoveTagFromNoteDto request)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			requireEditor(connection, request.workspaceId(), userId);
 
 			if (!noteTagsDao.remove(connection, request.noteId(), request.tagId())) {
@@ -110,7 +107,7 @@ public final class TagService {
 	 */
 	public void setNoteTags(long userId, UpdateNoteTagsDto request)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			connection.setAutoCommit(false);
 
 			try {
@@ -165,7 +162,7 @@ public final class TagService {
 
 	private void requireMember(long workspaceId, long userId)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection(timeoutMs)) {
+		try (var connection = connectionPool.getConnection()) {
 			if (workspaceMemberDao.getUserRole(connection, workspaceId, userId).isEmpty()) {
 				throw new SecurityException(
 						"User " + userId + " is not a member of workspace " + workspaceId);

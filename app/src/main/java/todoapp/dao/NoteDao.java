@@ -9,17 +9,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import todoapp.pool.ConnectionPool;
 import todoapp.Dtos;
-import todoapp.Dtos.Notes.*;
+import todoapp.Dtos.Notes.CreateNoteRequestDto;
+import todoapp.Dtos.Notes.NoteResponseDto;
+import todoapp.Dtos.Notes.UpdateNoteRequestDto;
+import todoapp.pool.ConnectionPool;
 
 public final class NoteDao {
 	private final ConnectionPool pool;
-	private final int connectionTimeoutMs;
 
-	public NoteDao(ConnectionPool pool, int connectionTimeoutMs) {
+	public NoteDao(ConnectionPool pool) {
 		this.pool = pool;
-		this.connectionTimeoutMs = connectionTimeoutMs;
 	}
 
 	public NoteResponseDto create(
@@ -72,7 +72,7 @@ public final class NoteDao {
 				WHERE id = ?
 				""";
 
-		try (var connection = pool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				var statement = connection.prepareStatement(sql)) {
 			statement.setLong(1, noteId);
 
@@ -96,7 +96,7 @@ public final class NoteDao {
 
 		var notes = new ArrayList<NoteResponseDto>();
 
-		try (var connection = pool.getConnection(connectionTimeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 			statement.setLong(1, workspaceId);
 

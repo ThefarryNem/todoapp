@@ -1,10 +1,5 @@
 package todoapp.dao;
 
-import todoapp.Dtos;
-import todoapp.Dtos.Workspaces.WorkspaceMemberResponseDto;
-import todoapp.Dtos.Workspaces.Role;
-import todoapp.pool.ConnectionPool;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -13,13 +8,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public final class WorkspaceMembersDao {
-	private final ConnectionPool connectionPool;
-	private final int timeoutMs;
+import todoapp.Dtos;
+import todoapp.Dtos.Workspaces.Role;
+import todoapp.Dtos.Workspaces.WorkspaceMemberResponseDto;
+import todoapp.pool.ConnectionPool;
 
-	public WorkspaceMembersDao(ConnectionPool connectionPool, int timeoutMs) {
-		this.connectionPool = connectionPool;
-		this.timeoutMs = timeoutMs;
+public final class WorkspaceMembersDao {
+	private final ConnectionPool pool;
+
+	public WorkspaceMembersDao(ConnectionPool pool) {
+		this.pool = pool;
 	}
 
 	// Use inside a transaction, such as creating a workspace and its admin.
@@ -53,7 +51,7 @@ public final class WorkspaceMembersDao {
 
 		var members = new ArrayList<WorkspaceMemberResponseDto>();
 
-		try (var connection = connectionPool.getConnection(timeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, workspaceId);
@@ -78,7 +76,7 @@ public final class WorkspaceMembersDao {
 				WHERE wm.workspace_id = ? AND wm.user_id = ?
 				""";
 
-		try (var connection = connectionPool.getConnection(timeoutMs);
+		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
 			statement.setLong(1, workspaceId);

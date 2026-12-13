@@ -1,7 +1,12 @@
 package todoapp.service;
 
+import java.sql.SQLException;
+import java.util.Optional;
+
 import todoapp.Dtos.Users.LoginRequestDto;
 import todoapp.Dtos.Users.RegisterRequestDto;
+import todoapp.Dtos.Users.UserResponseDto;
+import todoapp.dao.DuplicateEmailException;
 import todoapp.dao.UserDao;
 
 public class UserService {
@@ -13,28 +18,25 @@ public class UserService {
 		this.userDao = userDao;
 	}
 
-	public void RegisterUser(RegisterRequestDto request)
-			throws Exception {
+	public UserResponseDto registerUser(RegisterRequestDto request)
+			throws SQLException, InterruptedException, DuplicateEmailException {
 		var passwordCharArr = request.password().toCharArray();
 		String hash = passwordService.hashPassword(passwordCharArr);
 
-		userDao.create(request, hash);
+		return userDao.create(request, hash);
 	}
 
-	public boolean VerifyUserPassword(LoginRequestDto request) throws Exception {
-		String storedPasshwordHashOpt = userDao.findUserWithCredentialsByEmail(request.email())
+	public Optional<UserResponseDto> verifyUserPassword(LoginRequestDto request)
+			throws UserNotFoundException, SQLException, InterruptedException {
+		var user = userDao.findUserWithCredentialsByEmail(request.email())
 				.orElseThrow(() -> new UserNotFoundException(
-						"Tried to verify password of user" + request.email() + ", but such user isn't registered"))
-				.passwordHash();
+						"Tried to verify password of user" + request.email() + ", but such user isn't registered"));
 
 		var passwordCharArr = request.password().toCharArray();
-		boolean matches = passwordService.verifyPassword(passwordCharArr, storedPasshwordHashOpt);
-		return matches;
-	}
-}
+		boolean matches = passwordService.verifyPassword(passwordCharArr, user.passwordHash());
+		if (matches)
+			return Optional.of(new UserResponseDto(user.id(), user.email(), user.createdAt()));
 
-class UserNotFoundException extends Exception {
-	public UserNotFoundException(String message) {
-		super(message);
+		return Optional.empty();
 	}
 }
