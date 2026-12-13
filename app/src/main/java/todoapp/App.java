@@ -8,11 +8,7 @@ import java.sql.SQLException;
 import org.tomlj.*;
 import io.github.cdimascio.dotenv.Dotenv;
 
-import org.apache.catalina.Context;
 import org.apache.catalina.LifecycleException;
-import org.apache.catalina.startup.Tomcat;
-import org.apache.catalina.webresources.DirResourceSet;
-import org.apache.catalina.webresources.StandardRoot;
 
 import todoapp.pool.ConnectionPool;
 import todoapp.pool.ConnectionPoolConfig;
@@ -122,41 +118,13 @@ public final class App {
 						workspaceService,
 						noteService,
 						tagService));
+
 		try {
-			initTomcat(appContext);
+			TomcatConfigHandler.initTomcat(appContext);
 		} catch (LifecycleException e) {
 			// TODO: Auto-generated catch block
 			e.printStackTrace();
 			return;
 		}
-	}
-
-	private static void initTomcat(AppContext appContext) throws LifecycleException {
-		var tomcat = new Tomcat();
-		tomcat.setPort(8080);
-
-		var webappDirectory = new File("src/main/webapp").getAbsolutePath();
-		Context ctx = tomcat.addWebapp("", webappDirectory);
-
-		var classesDirectory = new File("build/classes/java/main");
-		var resourcesRoot = new StandardRoot(ctx);
-		resourcesRoot.addPreResources(new DirResourceSet(
-				resourcesRoot,
-				"/WEB-INF/classes",
-				classesDirectory.getAbsolutePath(),
-				"/"));
-		ctx.setResources(resourcesRoot);
-
-		// 1. Set the webapp class loader to the current thread's class loader
-		ctx.setParentClassLoader(Thread.currentThread().getContextClassLoader());
-
-		// 2. Enable annotation scanning by adding the ContextConfig listener
-		ctx.addApplicationListener("org.apache.catalina.startup.ContextConfig");
-		// Tell Tomcat to not look for a web.xml file
-		ctx.addParameter("org.apache.catalina.startup.ContextConfig.webXml", "");
-
-		tomcat.getConnector(); // Create the default connector
-		tomcat.start();
-		tomcat.getServer().await();
 	}
 }
