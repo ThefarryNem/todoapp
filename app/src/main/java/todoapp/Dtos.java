@@ -2,6 +2,7 @@ package todoapp;
 
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.Optional;
 
 public final class Dtos {
 	public final class Users {
@@ -18,6 +19,13 @@ public final class Dtos {
 		public record UserResponseDto(
 				Long id,
 				String email,
+				Timestamp createdAt) {
+		}
+
+		public record UserWithCredentialsDto(
+				long id,
+				String email,
+				String passwordHash,
 				Timestamp createdAt) {
 		}
 
@@ -45,17 +53,24 @@ public final class Dtos {
 				Long workspaceId,
 				Long userId,
 				String email,
-				String memberRole,
+				Role memberRole,
 				Timestamp joinedAt) {
 		}
 
 		public record AddWorkspaceMemberRequestDto(
-				String email,
-				String memberRole) {
+				long workspaceId,
+				long userId,
+				Role memberRole) {
 		}
 
 		public record UpdateWorkspaceMemberRoleRequestDto(
 				String memberRole) {
+		}
+
+		public enum Role {
+			read_only,
+			editor,
+			admin
 		}
 
 		private Workspaces() {
@@ -66,36 +81,36 @@ public final class Dtos {
 		public record CreateNoteRequestDto(
 				String title,
 				String body,
-				String description,
-				Timestamp deadline,
+				Optional<String> description,
+				Optional<Timestamp> deadline,
 				String priority,
 				String status,
-				List<String> tags) {
+				long createdById) {
 		}
 
 		public record UpdateNoteRequestDto(
 				String title,
 				String body,
-				String description,
-				Timestamp deadline,
+				Optional<String> description,
+				Optional<Timestamp> deadline,
 				String priority,
 				String status,
-				List<String> tags) {
+				long updatedById) {
 		}
 
 		public record NoteResponseDto(
-				Long id,
-				Long workspaceId,
+				long id,
+				long workspaceId,
 				String title,
 				String body,
-				String description,
-				Timestamp deadline,
+				Optional<String> description,
+				Optional<Timestamp> deadline,
 				String priority,
 				String status,
-				Long createdBy,
+				long createdBy,
 				Timestamp createdAt,
-				Timestamp updatedAt,
-				List<Tags.TagResponseDto> tags) {
+				long lastUpdatedBy,
+				Timestamp updatedAt) {
 		}
 
 		private Notes() {
@@ -104,17 +119,32 @@ public final class Dtos {
 
 	public final class Tags {
 		public record CreateTagRequestDto(
+				long workspaceId,
 				String tagName) {
 		}
 
 		public record TagResponseDto(
-				Long id,
-				Long workspaceId,
+				long id,
+				long workspaceId,
 				String tagName) {
 		}
 
-		public record UpdateNoteTagsRequestDto(
-				List<String> tagNames) {
+		public record AddTagToNoteDto(
+				long workspaceId,
+				long tagId,
+				long noteId) {
+		}
+
+		public record RemoveTagFromNoteDto(
+				long workspaceId,
+				long tagId,
+				long noteId) {
+		}
+
+		public record UpdateNoteTagsDto(
+				long workspaceId,
+				List<Long> newTagIds,
+				long noteId) {
 		}
 
 		private Tags() {
