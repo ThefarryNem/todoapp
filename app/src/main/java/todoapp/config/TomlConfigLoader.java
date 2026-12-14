@@ -1,52 +1,51 @@
 package todoapp.config;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Paths;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.Optional;
 
 import org.tomlj.Toml;
 import org.tomlj.TomlInvalidTypeException;
 import org.tomlj.TomlParseResult;
 
 import io.github.cdimascio.dotenv.Dotenv;
+import todoapp.App;
 import todoapp.pool.ConnectionPoolConfig;
 import todoapp.pool.PostgresJdbcUrl;
 import todoapp.security.password.Pbkdf2HasherConfig;
 
 public class TomlConfigLoader implements ConfigLoader {
-	private final String configFilePath;
-
-	public TomlConfigLoader(String configFilePath) {
-		this.configFilePath = configFilePath;
-	}
-
 	@Override
 	public AppConfig getConfig() throws ConfigParseException {
-		var filepath = Paths.get(configFilePath);
-		TomlParseResult toml;
-		try {
-			toml = Toml.parse(filepath);
+		String tomlString;
+		try (InputStream in = App.class.getResourceAsStream("/config.toml")) {
+			if (in == null) {
+				throw new IllegalStateException("config.toml not found on classpath");
+			}
+			tomlString = new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		} catch (IOException e) {
-			// TODO: log
-			e.printStackTrace();
-			throw new ConfigParseException("Failed to load TOML configuration file", e);
+			throw new ConfigParseException("Failed to get configuration TOML file", e);
 		}
 
+		TomlParseResult toml = Toml.parse(tomlString);
 		if (toml.errors().size() > 0) {
-			// TODO: log errors
-			throw new ConfigParseException("Encountered errors while parsing TOML config file");
+			throw new ConfigParseException("Encountered errors while parsing TOML config file: " + toml.errors());
 		}
+
+		Path envFile = Optional.ofNullable(System.getProperty("project.root"))
+				.map(Path::of)
+				.orElse(Path.of("."))
+				.toAbsolutePath()
+				.resolve(".env");
+
+		Dotenv dotenv = Dotenv.configure()
+				.directory(envFile.getParent().toString())
+				.filename(envFile.getFileName().toString())
+				.load();
 
 		try {
-
-			var envFilepath = toml.getString("env.filepath");
-			var envFile = new File(envFilepath);
-			var dotenv = Dotenv.configure()
-					.directory(envFile.getParent())
-					.filename(envFile.getName())
-					.load();
-
-			// creating connection pool config
 			var server = toml.getString("database.server");
 			var port = toml.getLong("database.port").intValue();
 			var databaseName = toml.getString("database.name");
