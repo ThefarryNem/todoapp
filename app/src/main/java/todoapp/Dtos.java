@@ -4,6 +4,8 @@ import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
 
+import todoapp.security.password.HashedPassword;
+
 public final class Dtos {
 	public final class Users {
 		public record RegisterRequestDto(
@@ -27,6 +29,12 @@ public final class Dtos {
 				String email,
 				String passwordHash,
 				Timestamp createdAt) {
+		}
+
+		public record UpdatePasswordHashRequestDto(
+				long id,
+				HashedPassword newHash,
+				String oldHash) {
 		}
 
 		private Users() {

@@ -50,9 +50,9 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 				throw new IllegalStateException("Pool is closed, but attempted to get connection.");
 			}
 
-			if (!permits.tryAcquire(cfg.connectionAquisitionTimeousMillis(), TimeUnit.MILLISECONDS)) {
+			if (!permits.tryAcquire(cfg.connectionAcquisitionTimeousMillis(), TimeUnit.MILLISECONDS)) {
 				throw new PoolExhaustedException(
-						"Attempted to get a connection, but timed out after " + cfg.connectionAquisitionTimeousMillis()
+						"Attempted to get a connection, but timed out after " + cfg.connectionAcquisitionTimeousMillis()
 								+ "ms");
 			}
 
@@ -196,6 +196,10 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 	}
 
 	private PooledConnection createConnection() throws SQLException {
-		return new PooledConnection(this, cfg.jdbcUrl(), cfg.dbUserName(), cfg.dbPassword());
+		return new PooledConnection(
+				this,
+				cfg.jdbcUrl().toString(),
+				cfg.secrets().dbUserName(),
+				cfg.secrets().dbPassword());
 	}
 }

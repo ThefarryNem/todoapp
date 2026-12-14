@@ -9,7 +9,7 @@ import org.apache.catalina.startup.Tomcat;
 import org.apache.catalina.webresources.DirResourceSet;
 import org.apache.catalina.webresources.StandardRoot;
 
-public class TomcatConfigHandler {
+public class TomcatBootstrapper {
 	public static void initTomcat(AppContext appContext) throws LifecycleException {
 		var tomcat = new Tomcat();
 		tomcat.setPort(8080);
@@ -17,7 +17,6 @@ public class TomcatConfigHandler {
 		var webappDirectory = new File("src/main/webapp").getAbsolutePath();
 		Context ctx = tomcat.addWebapp("", webappDirectory);
 
-		// Resource root setup for compiled classes (still required)
 		var classesDirectory = new File("build/classes/java/main");
 		var resourcesRoot = new StandardRoot(ctx);
 		resourcesRoot.addPreResources(new DirResourceSet(
@@ -29,7 +28,7 @@ public class TomcatConfigHandler {
 
 		ctx.setParentClassLoader(Thread.currentThread().getContextClassLoader());
 
-		var loader = new ContextLoader(appContext); // your constructor
+		var loader = new AppContextLoader(appContext);
 		((StandardContext) ctx).addApplicationEventListener(loader);
 
 		tomcat.getConnector();

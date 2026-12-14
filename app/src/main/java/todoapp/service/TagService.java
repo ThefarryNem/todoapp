@@ -20,7 +20,7 @@ import todoapp.pool.ConnectionPool;
 public final class TagService {
 	private static final int MAX_TAG_NAME_LENGTH = 32;
 
-	private final ConnectionPool connectionPool;
+	private final ConnectionPool pool;
 	private final TagDao tagDao;
 	private final NoteTagsDao noteTagsDao;
 	private final NoteDao noteDao;
@@ -32,7 +32,7 @@ public final class TagService {
 			NoteTagsDao noteTagsDao,
 			NoteDao noteDao,
 			WorkspaceMembersDao workspaceMemberDao) {
-		this.connectionPool = connectionPool;
+		this.pool = connectionPool;
 		this.tagDao = tagDao;
 		this.noteTagsDao = noteTagsDao;
 		this.noteDao = noteDao;
@@ -45,14 +45,16 @@ public final class TagService {
 	 * Creates a tag in the given workspace, or returns the existing tag with
 	 * the same name (the underlying INSERT ... ON CONFLICT DO UPDATE is
 	 * idempotent on (workspace_id, tag_name)).
+	 * 
+	 * @throws TagTooLongException
 	 */
 	public TagResponseDto createTag(long userId, CreateTagRequestDto request)
-			throws SQLException, InterruptedException {
+			throws SQLException, InterruptedException, TagTooLongException {
 		long workspaceId = request.workspaceId();
 		String tagName = normalizeTagName(request.tagName());
 		CreateTagRequestDto sanitized = new CreateTagRequestDto(workspaceId, tagName);
 
-		try (var connection = connectionPool.getConnection()) {
+		try (var connection = pool.getConnection()) {
 			requireEditor(connection, workspaceId, userId);
 			return tagDao.create(connection, sanitized);
 		}
@@ -60,7 +62,7 @@ public final class TagService {
 
 	public void deleteTag(long workspaceId, long tagId, long userId)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection()) {
+		try (var connection = pool.getConnection()) {
 			requireEditor(connection, workspaceId, userId);
 
 			if (!tagDao.deleteTag(connection, workspaceId, tagId)) {
@@ -72,7 +74,7 @@ public final class TagService {
 
 	public void addTagToNote(long userId, AddTagToNoteDto request)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection()) {
+		try (var connection = pool.getConnection()) {
 			requireEditor(connection, request.workspaceId(), userId);
 
 			boolean added = noteTagsDao.add(
@@ -90,7 +92,7 @@ public final class TagService {
 
 	public void removeTagFromNote(long userId, RemoveTagFromNoteDto request)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection()) {
+		try (var connection = pool.getConnection()) {
 			requireEditor(connection, request.workspaceId(), userId);
 
 			if (!noteTagsDao.remove(connection, request.noteId(), request.tagId())) {
@@ -107,7 +109,7 @@ public final class TagService {
 	 */
 	public void setNoteTags(long userId, UpdateNoteTagsDto request)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection()) {
+		try (var connection = pool.getConnection()) {
 			connection.setAutoCommit(false);
 
 			try {
@@ -145,7 +147,7 @@ public final class TagService {
 
 	// --- Helpers ---
 
-	private static String normalizeTagName(String raw) {
+	private static String normalizeTagName(String raw) throws TagTooLongException {
 		if (raw == null) {
 			throw new IllegalArgumentException("Tag name is required");
 		}
@@ -154,7 +156,7 @@ public final class TagService {
 			throw new IllegalArgumentException("Tag name must not be blank");
 		}
 		if (trimmed.length() > MAX_TAG_NAME_LENGTH) {
-			throw new IllegalArgumentException(
+			throw new TagTooLongException(
 					"Tag name must be at most " + MAX_TAG_NAME_LENGTH + " characters");
 		}
 		return trimmed;
@@ -162,7 +164,7 @@ public final class TagService {
 
 	private void requireMember(long workspaceId, long userId)
 			throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection()) {
+		try (var connection = pool.getConnection()) {
 			if (workspaceMemberDao.getUserRole(connection, workspaceId, userId).isEmpty()) {
 				throw new SecurityException(
 						"User " + userId + " is not a member of workspace " + workspaceId);

@@ -14,30 +14,30 @@ import todoapp.dao.WorkspaceMembersDao;
 import todoapp.pool.ConnectionPool;
 
 public final class WorkspaceService {
-	private final ConnectionPool connectionPool;
+	private final ConnectionPool pool;
 
 	private final WorkspaceDao workspaceDao;
-	private final WorkspaceMembersDao workspaceMemberDao;
+	private final WorkspaceMembersDao workspaceMembersDao;
 
 	public WorkspaceService(
-			ConnectionPool connectionPool,
+			ConnectionPool pool,
 			WorkspaceDao workspaceDao,
-			WorkspaceMembersDao workspaceMemberDao) {
-		this.connectionPool = connectionPool;
+			WorkspaceMembersDao workspaceMembersDao) {
+		this.pool = pool;
 		this.workspaceDao = workspaceDao;
-		this.workspaceMemberDao = workspaceMemberDao;
+		this.workspaceMembersDao = workspaceMembersDao;
 	}
 
 	public WorkspaceResponseDto createWorkspace(
 			CreateWorkspaceRequestDto request,
 			long creatorUserId) throws SQLException, InterruptedException {
-		try (var connection = connectionPool.getConnection()) {
+		try (var connection = pool.getConnection()) {
 			connection.setAutoCommit(false);
 
 			try {
 				WorkspaceResponseDto workspace = workspaceDao.create(connection, request, creatorUserId);
 
-				workspaceMemberDao.addUserToWorkspace(
+				workspaceMembersDao.addUserToWorkspace(
 						connection,
 						workspace.id(),
 						creatorUserId,
@@ -58,12 +58,12 @@ public final class WorkspaceService {
 			long requestingUserId,
 			Role role) throws SQLException, InterruptedException {
 
-		try (var connection = connectionPool.getConnection()) {
+		try (var connection = pool.getConnection()) {
 			connection.setAutoCommit(false);
 
 			try {
 				throwIfNotAdmin(connection, addMemberDto.workspaceId(), addMemberDto.userId());
-				workspaceMemberDao.addUserToWorkspace(connection, addMemberDto.workspaceId(), addMemberDto.userId(),
+				workspaceMembersDao.addUserToWorkspace(connection, addMemberDto.workspaceId(), addMemberDto.userId(),
 						role);
 				connection.commit();
 			} catch (SQLException | RuntimeException e) {
@@ -85,13 +85,13 @@ public final class WorkspaceService {
 		if (targetUserId == requestingUserId)
 			throw new IllegalArgumentException("User #" + requestingUserId + " tried changing their own role.");
 
-		try (var connection = connectionPool.getConnection()) {
+		try (var connection = pool.getConnection()) {
 			connection.setAutoCommit(false);
 
 			try {
 				throwIfNotAdmin(connection, workspaceId, requestingUserId);
 
-				boolean updated = workspaceMemberDao.updateRole(
+				boolean updated = workspaceMembersDao.updateRole(
 						connection, workspaceId, targetUserId, newRole);
 				if (!updated) {
 					throw new IllegalStateException(
@@ -112,13 +112,13 @@ public final class WorkspaceService {
 			long requestingUserId,
 			long targetUserId) throws SQLException, InterruptedException {
 
-		try (var connection = connectionPool.getConnection()) {
+		try (var connection = pool.getConnection()) {
 			connection.setAutoCommit(false);
 
 			try {
 				throwIfNotAdmin(connection, workspaceId, requestingUserId);
 
-				boolean deleted = workspaceMemberDao.removeUserFromWorkspace(
+				boolean deleted = workspaceMembersDao.removeUserFromWorkspace(
 						connection, workspaceId, targetUserId);
 				if (!deleted) {
 					throw new IllegalStateException(
@@ -138,8 +138,8 @@ public final class WorkspaceService {
 			long workspaceId,
 			long requestingUserId) throws SQLException, InterruptedException {
 
-		try (var connection = connectionPool.getConnection()) {
-			boolean isMember = workspaceMemberDao.getUserRole(connection, workspaceId, requestingUserId)
+		try (var connection = pool.getConnection()) {
+			boolean isMember = workspaceMembersDao.getUserRole(connection, workspaceId, requestingUserId)
 					.isPresent();
 			if (!isMember) {
 				throw new SecurityException(
@@ -147,12 +147,12 @@ public final class WorkspaceService {
 			}
 		}
 
-		return workspaceMemberDao.getAllUsersInWorkspace(workspaceId);
+		return workspaceMembersDao.getAllUsersInWorkspace(workspaceId);
 	}
 
 	private void throwIfNotAdmin(Connection connection, long workspaceId, long userId)
 			throws SQLException {
-		Role role = workspaceMemberDao.getUserRole(connection, workspaceId, userId)
+		Role role = workspaceMembersDao.getUserRole(connection, workspaceId, userId)
 				.orElseThrow(() -> new SecurityException(
 						"User " + userId + " is not a member of workspace " + workspaceId));
 

@@ -1,20 +1,21 @@
 package todoapp.pool;
 
-public record ConnectionPoolConfig(String jdbcUrl,
-		String dbUserName,
-		String dbPassword,
+public record ConnectionPoolConfig(PostgresJdbcUrl jdbcUrl,
+		Secrets secrets,
 		int initialPoolSize,
 		int maxPoolSize,
 		int connectionValidationTimeoutMillis,
 		long connectionIdleThresholdMillis,
 		long connectionMaxLifetimeMillis,
-		long connectionAquisitionTimeousMillis) {
+		long connectionAcquisitionTimeousMillis) {
 	public ConnectionPoolConfig {
-		if (jdbcUrl == null || jdbcUrl.isBlank())
+		if (jdbcUrl == null || jdbcUrl.toString().isBlank())
 			ialthrow("jdbcUrl is either null, empty or whitespace");
-		if (dbUserName == null || dbUserName.isBlank())
+		if (secrets == null)
+			throw new NullPointerException("secrets is null");
+		if (secrets.dbUserName() == null || secrets.dbUserName().isBlank())
 			ialthrow("dbUserName is either null, empty or whitespace");
-		if (dbPassword == null || dbPassword.isBlank())
+		if (secrets.dbPassword() == null || secrets.dbPassword().isBlank())
 			ialthrow("dbPassword is either null, empty or whitespace");
 		if (initialPoolSize < 0)
 			ialthrow("Passed initialPoolSize < 0");
@@ -26,11 +27,18 @@ public record ConnectionPoolConfig(String jdbcUrl,
 			ialthrow("Passed connection validation timeout <= 0");
 		if (connectionIdleThresholdMillis > connectionMaxLifetimeMillis)
 			ialthrow("Idle time cannot be greater than lifetime");
-		if (connectionAquisitionTimeousMillis <= 0)
+		if (connectionAcquisitionTimeousMillis <= 0)
 			ialthrow("Passed connection aquisition time <= 0");
 	}
 
 	private static void ialthrow(String s) {
 		throw new IllegalArgumentException(s);
+	}
+
+	public record Secrets(String dbUserName, String dbPassword) {
+		@Override
+		public String toString() {
+			return "SecretsRecord";
+		}
 	}
 }

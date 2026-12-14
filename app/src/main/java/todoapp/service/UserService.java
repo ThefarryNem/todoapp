@@ -5,38 +5,50 @@ import java.util.Optional;
 
 import todoapp.Dtos.Users.LoginRequestDto;
 import todoapp.Dtos.Users.RegisterRequestDto;
+import todoapp.Dtos.Users.UpdatePasswordHashRequestDto;
 import todoapp.Dtos.Users.UserResponseDto;
 import todoapp.dao.DuplicateEmailException;
 import todoapp.dao.UserDao;
+import todoapp.security.password.HashedPassword;
+import todoapp.security.password.PasswordService;
 
 public class UserService {
-	private final PasswordHasher passwordService;
+	private final PasswordService passwordService;
 	private final UserDao userDao;
 
-	public UserService(PasswordHasher passwordVerifier, UserDao userDao) {
-		this.passwordService = passwordVerifier;
+	public UserService(PasswordService passwordService, UserDao userDao) {
+		this.passwordService = passwordService;
 		this.userDao = userDao;
 	}
 
 	public UserResponseDto registerUser(RegisterRequestDto request)
 			throws SQLException, InterruptedException, DuplicateEmailException {
 		var passwordCharArr = request.password().toCharArray();
-		String hash = passwordService.hashPassword(passwordCharArr);
+		HashedPassword hash = passwordService.hash(passwordCharArr);
 
-		return userDao.create(request, hash);
+		return userDao.create(request, hash.format());
 	}
 
 	public Optional<UserResponseDto> verifyUserPassword(LoginRequestDto request)
-			throws UserNotFoundException, SQLException, InterruptedException {
+			throws UserNotFoundException, SQLException, InterruptedException, AuthenticationException {
 		var user = userDao.findUserWithCredentialsByEmail(request.email())
 				.orElseThrow(() -> new UserNotFoundException(
 						"Tried to verify password of user" + request.email() + ", but such user isn't registered"));
 
 		var passwordCharArr = request.password().toCharArray();
-		boolean matches = passwordService.verifyPassword(passwordCharArr, user.passwordHash());
-		if (matches)
-			return Optional.of(new UserResponseDto(user.id(), user.email(), user.createdAt()));
+		var match = passwordService.verify(passwordCharArr, user.passwordHash());
+		switch (match) {
+			case MISMATCH:
+				return Optional.empty();
+			case MATCH:
+				return Optional.of(new UserResponseDto(user.id(), user.email(), user.createdAt()));
+			case MATCH_NEEDS_REHASH:
+				userDao.updatePasswordHash(new UpdatePasswordHashRequestDto(user.id(),
+						passwordService.hash(passwordCharArr), user.passwordHash()));
+				return Optional.of(new UserResponseDto(user.id(), user.email(), user.createdAt()));
+			default:
+				throw new AuthenticationException("Failed to verify user's password");
+		}
 
-		return Optional.empty();
 	}
 }

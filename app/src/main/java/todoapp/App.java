@@ -1,128 +1,20 @@
 package todoapp;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Paths;
-import java.sql.SQLException;
-
-import org.tomlj.*;
-import io.github.cdimascio.dotenv.Dotenv;
-
 import org.apache.catalina.LifecycleException;
 
-import todoapp.pool.ConnectionPool;
-import todoapp.pool.ConnectionPoolConfig;
-import todoapp.pool.ConnectionPoolImpl;
-import todoapp.dao.*;
-import todoapp.service.*;
+import todoapp.config.TomlConfigLoader;
 
 public final class App {
 	private static final String configFilePath = "./config.toml";
 
 	public static void main(String[] args) {
-		var filepath = Paths.get(configFilePath);
-		TomlParseResult tomlResult;
-		try {
-			tomlResult = Toml.parse(filepath);
-		} catch (IOException e) {
-			// TODO: Auto-generated catch block
-			e.printStackTrace();
-			return;
-		}
-
-		if (tomlResult.errors().size() > 0) {
-			// TODO: log errors
-			return;
-		}
-
-		var envFilepath = tomlResult.getString("env.filepath");
-		var envFile = new File(envFilepath);
-		var dotenv = Dotenv.configure()
-				.directory(envFile.getParent())
-				.filename(envFile.getName())
-				.load();
-
-		// creating connection pool config
-		var server = tomlResult.getString("database.server");
-		var port = tomlResult.getLong("database.port");
-		var dbName = tomlResult.getString("database.name");
-
-		var jdbcUrl = String.format("jdbc:postgresql://%s:%d/%s", server, port, dbName);
-		var dbUsername = dotenv.get("db_username");
-		var dbPassword = dotenv.get("db_password");
-		var initialPoolSize = tomlResult.getLong("database.initial_pool_size")
-				.intValue();
-		var maxPoolSize = tomlResult.getLong("database.max_pool_size").intValue();
-		var connectionValidationTimeoutSeconds = tomlResult.getLong("database.connection_validation_timeout_seconds")
-				.intValue();
-		var connectionIdleThresholdMillis = tomlResult.getLong("database.connection_idle_threshold_millis");
-		var connectionMaxLifetimeMillis = tomlResult.getLong("database.connection_max_lifetime_millis");
-
-		var connectionPoolConfig = new ConnectionPoolConfig(
-				jdbcUrl, dbUsername, dbPassword, initialPoolSize, maxPoolSize, connectionValidationTimeoutSeconds,
-				connectionIdleThresholdMillis, connectionMaxLifetimeMillis);
-
-		// creating connection pool
-		ConnectionPool connectionPool;
-		try {
-			connectionPool = new ConnectionPoolImpl(connectionPoolConfig);
-		} catch (SQLException e) {
-			// TODO: Auto-generated catch block
-			e.printStackTrace();
-			return;
-		}
-
-		int connectionTimeoutMillis = tomlResult.getLong("connection.default_timeout_millis")
-				.intValue();
-
-		var userDao = new UserDao(connectionPool, connectionTimeoutMillis);
-		var workspaceDao = new WorkspaceDao(connectionPool, connectionTimeoutMillis);
-		var workspaceMembersDao = new WorkspaceMembersDao(connectionPool, connectionTimeoutMillis);
-		var noteDao = new NoteDao(connectionPool, connectionTimeoutMillis);
-		var tagDao = new TagDao(connectionPool, connectionTimeoutMillis);
-		var noteTagsDao = new NoteTagsDao(connectionPool, connectionTimeoutMillis);
-
-		var passwordHasher = new PasswordHasher();
-		var userService = new UserService(passwordHasher, userDao);
-		var workspaceService = new WorkspaceService(
-				connectionPool,
-				connectionTimeoutMillis,
-				workspaceDao,
-				workspaceMembersDao);
-
-		var noteService = new NoteService(
-				connectionPool,
-				connectionTimeoutMillis,
-				noteDao,
-				workspaceMembersDao);
-
-		var tagService = new TagService(
-				connectionPool,
-				connectionTimeoutMillis,
-				tagDao,
-				noteTagsDao,
-				noteDao,
-				workspaceMembersDao);
-
-		var appContext = new AppContext(connectionPool,
-				new AppContext.Daos(
-						userDao,
-						workspaceDao,
-						workspaceMembersDao,
-						noteDao,
-						tagDao,
-						noteTagsDao),
-				new AppContext.Services(
-						passwordHasher,
-						userService,
-						workspaceService,
-						noteService,
-						tagService));
+		var appConfig = new TomlConfigLoader(configFilePath).getConfig();
+		var appContext = AppContext.create(appConfig);
 
 		try {
-			TomcatConfigHandler.initTomcat(appContext);
+			TomcatBootstrapper.initTomcat(appContext);
 		} catch (LifecycleException e) {
-			// TODO: Auto-generated catch block
+			// TODO: log
 			e.printStackTrace();
 			return;
 		}

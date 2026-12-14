@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.util.Optional;
 
 import todoapp.Dtos.Users.RegisterRequestDto;
+import todoapp.Dtos.Users.UpdatePasswordHashRequestDto;
 import todoapp.Dtos.Users.UserResponseDto;
 import todoapp.Dtos.Users.UserWithCredentialsDto;
 import todoapp.pool.ConnectionPool;
@@ -42,6 +43,24 @@ public class UserDao {
 					throw new DuplicateEmailException(request.email(), e);
 				}
 				throw e;
+			}
+		}
+	}
+
+	public void updatePasswordHash(UpdatePasswordHashRequestDto request) throws SQLException, InterruptedException {
+		String sql = """
+				UPDATE users
+				SET password_hash = ?
+				WHERE id = ? AND password_hash = ?
+				""";
+		try (var connection = pool.getConnection();
+				PreparedStatement statement = connection.prepareStatement(sql)) {
+			statement.setString(1, request.newHash().format());
+			statement.setLong(2, request.id());
+			statement.setString(3, request.oldHash());
+			int updated = statement.executeUpdate();
+			if (updated != 1) {
+				throw new SQLException("expected 1 row updated for user " + request.id() + ", got " + updated);
 			}
 		}
 	}
