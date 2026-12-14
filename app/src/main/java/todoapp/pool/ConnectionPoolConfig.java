@@ -5,22 +5,32 @@ public record ConnectionPoolConfig(String jdbcUrl,
 		String dbPassword,
 		int initialPoolSize,
 		int maxPoolSize,
-		int connectionValidationTimeoutSeconds,
+		int connectionValidationTimeoutMillis,
 		long connectionIdleThresholdMillis,
 		long connectionMaxLifetimeMillis,
 		long connectionAquisitionTimeousMillis) {
 	public ConnectionPoolConfig {
+		if (jdbcUrl == null || jdbcUrl.isBlank())
+			ialthrow("jdbcUrl is either null, empty or whitespace");
+		if (dbUserName == null || dbUserName.isBlank())
+			ialthrow("dbUserName is either null, empty or whitespace");
+		if (dbPassword == null || dbPassword.isBlank())
+			ialthrow("dbPassword is either null, empty or whitespace");
+		if (initialPoolSize < 0)
+			ialthrow("Passed initialPoolSize < 0");
+		if (maxPoolSize <= 0)
+			ialthrow("Passed maxPoolSize <= 0");
 		if (initialPoolSize > maxPoolSize)
 			ialthrow("Initial pool size cannot be greater than max pool size");
-		if (connectionValidationTimeoutSeconds < 0)
-			ialthrow("Passed time span is negative");
+		if (connectionValidationTimeoutMillis <= 0)
+			ialthrow("Passed connection validation timeout <= 0");
 		if (connectionIdleThresholdMillis > connectionMaxLifetimeMillis)
 			ialthrow("Idle time cannot be greater than lifetime");
-		if (connectionAquisitionTimeousMillis < 0)
-			ialthrow("Connection aquisition time is <0");
+		if (connectionAquisitionTimeousMillis <= 0)
+			ialthrow("Passed connection aquisition time <= 0");
 	}
 
-	void ialthrow(String s) {
+	private static void ialthrow(String s) {
 		throw new IllegalArgumentException(s);
 	}
 }

@@ -114,11 +114,10 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 					}
 					return true;
 				}
-				var raw = connection.raw();
-				if (!raw.getAutoCommit()) {
-					raw.rollback();
+				if (!connection.getAutoCommit()) {
+					connection.rollback();
 				}
-				raw.setAutoCommit(true);
+				connection.setAutoCommit(true);
 				connection.markReturned();
 
 				unusedConnections.add(connection);
@@ -188,7 +187,8 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 		}
 
 		try {
-			return connection.raw().isValid(cfg.connectionValidationTimeoutSeconds());
+			int millis = (int) Math.ceil((double) cfg.connectionValidationTimeoutMillis() / 1000);
+			return connection.isValid(millis);
 		} catch (SQLException e) {
 			// TODO: log
 			return false;
