@@ -28,7 +28,7 @@ public class ConnectionPoolImpl implements ConnectionPool {
 		permits = new Semaphore(cfg.pool().maxSize());
 
 		try {
-			for (int i = 0; i < cfg.pool().initialSize(); i++) {
+			for (int i = 0; i < cfg.pool().minSize(); i++) {
 				unusedConnections.add(createConnection());
 			}
 		} catch (SQLException e) {
@@ -149,8 +149,7 @@ public class ConnectionPoolImpl implements ConnectionPool {
 
 			// holy shit this sucks.
 			// i hate this.
-			// this is why rust is better
-			// for having errors as return types
+			// nested exceptions in a collection... yum
 			SQLException first = null;
 			PooledConnection connection;
 			while ((connection = unusedConnections.poll()) != null) {

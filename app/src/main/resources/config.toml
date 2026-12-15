@@ -4,7 +4,7 @@ port = 5432
 name = "postgres"
 
 [database.pool]
-initial_size = 5
+min_size = 5
 max_size = 15
 
 [database.pool.connection]

@@ -45,14 +45,14 @@ public record ConnectionPoolConfig(
 		}
 	}
 
-	public record PoolConfig(int initialSize, int maxSize) {
+	public record PoolConfig(int minSize, int maxSize) {
 		public PoolConfig {
-			require(initialSize >= 0,
-					"initialSize must be >= 0 but was " + initialSize);
+			require(minSize >= 0,
+					"minSize must be >= 0 but was " + minSize);
 			require(maxSize > 0,
 					"maxSize must be > 0 but was " + maxSize);
-			require(initialSize <= maxSize,
-					"initialSize (" + initialSize + ") cannot be greater than maxSize (" + maxSize + ")");
+			require(minSize <= maxSize,
+					"minSize (" + minSize + ") cannot be greater than maxSize (" + maxSize + ")");
 		}
 	}
 

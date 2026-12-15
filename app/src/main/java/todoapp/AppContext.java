@@ -75,7 +75,7 @@ public record AppContext(ConnectionPool pool, Daos daos, Services services) {
 				"Connection pool initialized: server={0}, port={1,number,#}, databaseName={2}, size={3}-{4}",
 				new Object[] { cfg.poolConfig().jdbcUrl().server(), cfg.poolConfig().jdbcUrl().port(),
 						cfg.poolConfig().jdbcUrl().databaseName(),
-						cfg.poolConfig().pool().initialSize(), cfg.poolConfig().pool().maxSize() });
+						cfg.poolConfig().pool().minSize(), cfg.poolConfig().pool().maxSize() });
 
 		Daos daos = Daos.create(pool);
 		Services services = Services.create(pool, daos, cfg.hasherConfig());
