@@ -1,6 +1,8 @@
 package todoapp;
 
 import java.sql.SQLException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import todoapp.config.AppConfig;
 import todoapp.dao.NoteDao;
@@ -20,6 +22,8 @@ import todoapp.service.UserService;
 import todoapp.service.WorkspaceService;
 
 public record AppContext(ConnectionPool pool, Daos daos, Services services) {
+	private static final Logger LOGGER = Logger.getLogger(AppContext.class.getName());
+
 	public record Daos(
 			UserDao userDao,
 			WorkspaceDao workspaceDao,
@@ -57,10 +61,21 @@ public record AppContext(ConnectionPool pool, Daos daos, Services services) {
 	public static AppContext create(AppConfig cfg) {
 		ConnectionPool pool;
 		try {
-			pool = new ConnectionPoolImpl(cfg.conpConf());
+			pool = new ConnectionPoolImpl(cfg.poolConfig());
 		} catch (SQLException e) {
+			LOGGER.log(Level.SEVERE,
+					"Failed to initialize connection pool: server=" + cfg.poolConfig().jdbcUrl().server()
+							+ ", port=" + cfg.poolConfig().jdbcUrl().port() + ", db="
+							+ cfg.poolConfig().jdbcUrl().databaseName(),
+					e);
 			throw new IllegalStateException("Failed to initialize ConnectionPool", e);
 		}
+
+		LOGGER.log(Level.INFO,
+				"Connection pool initialized: server={0}, port={1,number,#}, databaseName={2}, size={3}-{4}",
+				new Object[] { cfg.poolConfig().jdbcUrl().server(), cfg.poolConfig().jdbcUrl().port(),
+						cfg.poolConfig().jdbcUrl().databaseName(),
+						cfg.poolConfig().pool().initialSize(), cfg.poolConfig().pool().maxSize() });
 
 		Daos daos = Daos.create(pool);
 		Services services = Services.create(pool, daos, cfg.hasherConfig());

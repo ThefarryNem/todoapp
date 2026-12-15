@@ -45,16 +45,10 @@ application {
     mainClass = "todoapp.App"
 }
 
-tasks.withType<JavaForkOptions>().configureEach {
-    systemProperty("project.root", project.projectDir.absolutePath)
+tasks.withType<Test>().configureEach {
+    systemProperty("project.root", rootProject.projectDir.absolutePath)
 }
 
-tasks.test {
-    systemProperty("java.util.logging.config.file",
-        "${project.projectDir}/src/test/resources/logging.properties")
-}
-
-tasks.named<JavaExec>("run") {
-    systemProperty("java.util.logging.config.file",
-        "${project.projectDir}/src/main/resources/logging.properties")
+tasks.withType<JavaExec>().configureEach {
+    systemProperty("project.root", rootProject.projectDir.absolutePath)
 }

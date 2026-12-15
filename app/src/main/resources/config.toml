@@ -18,5 +18,5 @@ iterations = 600_000
 salt_bytes = 16
 key_bytes = 32
 
-[services.tag]
-max_tag_name_length = 32
+[tomcat]
+port = 8080

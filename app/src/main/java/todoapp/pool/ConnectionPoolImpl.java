@@ -6,8 +6,12 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
-public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
+public class ConnectionPoolImpl implements ConnectionPool {
+	private static final Logger LOGGER = Logger.getLogger(ConnectionPoolImpl.class.getName());
+
 	private final ConnectionPoolConfig cfg;
 
 	private final ConcurrentLinkedQueue<PooledConnection> unusedConnections = new ConcurrentLinkedQueue<>();
@@ -21,10 +25,10 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 	public ConnectionPoolImpl(ConnectionPoolConfig cfg)
 			throws SQLException {
 		this.cfg = cfg;
-		permits = new Semaphore(cfg.maxPoolSize());
+		permits = new Semaphore(cfg.pool().maxSize());
 
 		try {
-			for (int i = 0; i < cfg.initialPoolSize(); i++) {
+			for (int i = 0; i < cfg.pool().initialSize(); i++) {
 				unusedConnections.add(createConnection());
 			}
 		} catch (SQLException e) {
@@ -50,9 +54,10 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 				throw new IllegalStateException("Pool is closed, but attempted to get connection.");
 			}
 
-			if (!permits.tryAcquire(cfg.connectionAcquisitionTimeousMillis(), TimeUnit.MILLISECONDS)) {
+			if (!permits.tryAcquire(cfg.connection().acquisitionTimeoutMillis(), TimeUnit.MILLISECONDS)) {
 				throw new PoolExhaustedException(
-						"Attempted to get a connection, but timed out after " + cfg.connectionAcquisitionTimeousMillis()
+						"Attempted to get a connection, but timed out after "
+								+ cfg.connection().acquisitionTimeoutMillis()
 								+ "ms");
 			}
 
@@ -86,7 +91,7 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 			try {
 				connection.destroy();
 			} catch (SQLException e) {
-				// TODO: log
+				LOGGER.log(Level.WARNING, "Failed to destroy connection during borrow/create cleanup", e);
 			}
 		}
 
@@ -110,7 +115,7 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 					try {
 						connection.destroy();
 					} catch (SQLException e) {
-						// TODO: log
+						LOGGER.log(Level.WARNING, "Failed to destroy non-reusable connection", e);
 					}
 					return true;
 				}
@@ -163,8 +168,8 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 			}
 
 			if (!usedConnections.isEmpty()) {
-				// we called close while there are some used connections
-				// TODO: log
+				LOGGER.log(Level.WARNING, "Closing connection pool with {0} connections still checked out",
+						usedConnections.size());
 			}
 
 			if (first != null) {
@@ -178,19 +183,19 @@ public class ConnectionPoolImpl implements ConnectionPool, AutoCloseable {
 	private boolean isReusable(PooledConnection connection) {
 		long now = System.currentTimeMillis();
 
-		if (now - connection.createdAt() > cfg.connectionMaxLifetimeMillis()) {
+		if (now - connection.createdAt() > cfg.connection().maxLifetimeMillis()) {
 			return false;
 		}
 
-		if (now - connection.lastReturnedAt() <= cfg.connectionIdleThresholdMillis()) {
+		if (now - connection.lastReturnedAt() <= cfg.connection().idleThresholdMillis()) {
 			return true;
 		}
 
 		try {
-			int millis = (int) Math.ceil((double) cfg.connectionValidationTimeoutMillis() / 1000);
+			int millis = (int) Math.ceil((double) cfg.connection().validationTimeoutMillis() / 1000);
 			return connection.isValid(millis);
 		} catch (SQLException e) {
-			// TODO: log
+			LOGGER.log(Level.FINE, "Connection validation failed; connection will be discarded", e);
 			return false;
 		}
 	}
