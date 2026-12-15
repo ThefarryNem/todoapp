@@ -37,10 +37,11 @@ public class TomlConfigLoader implements ConfigLoader {
 			int dbPort = toIntExact(toml, "database.port");
 			int initialPoolSize = toIntExact(toml, "database.pool.min_size");
 			int maxPoolSize = toIntExact(toml, "database.pool.max_size");
-			long validationTimeout = toml.getLong("database.pool.connection.validation_timeout_millis");
+
+			int validationTimeout = toIntExact(toml, "database.pool.connection.validation_timeout_seconds");
 			long idleThreshold = toml.getLong("database.pool.connection.idle_threshold_millis");
 			long maxLifetime = toml.getLong("database.pool.connection.max_lifetime_millis");
-			int acquisitionTimeout = toIntExact(toml, "database.pool.connection.acquisition_timeout_millis");
+			long acquisitionTimeout = toml.getLong("database.pool.connection.acquisition_timeout_millis");
 
 			int pbkdf2Iterations = toIntExact(toml, "auth.password.pbkdf2.iterations");
 			int pbkdf2SaltBytes = toIntExact(toml, "auth.password.pbkdf2.salt_bytes");

@@ -72,7 +72,7 @@ public class ConnectionPoolImpl implements ConnectionPool {
 					permits.release();
 			}
 		} finally {
-			lifecycleLock.writeLock().unlock();
+			lifecycleLock.readLock().unlock();
 		}
 	}
 
@@ -111,7 +111,7 @@ public class ConnectionPoolImpl implements ConnectionPool {
 				return false;
 
 			try {
-				if (closed.get() || !isReusable(connection)) {
+				if (closed.get()) {
 					try {
 						connection.destroy();
 					} catch (SQLException e) {
@@ -161,8 +161,6 @@ public class ConnectionPoolImpl implements ConnectionPool {
 					else
 						first.addSuppressed(e);
 				} finally {
-					permits.release();
-
 				}
 			}
 
@@ -191,8 +189,7 @@ public class ConnectionPoolImpl implements ConnectionPool {
 		}
 
 		try {
-			int millis = (int) Math.ceil((double) cfg.connection().validationTimeoutMillis() / 1000);
-			return connection.isValid(millis);
+			return connection.isValid(cfg.connection().validationTimeoutSeconds());
 		} catch (SQLException e) {
 			LOGGER.log(Level.FINE, "Connection validation failed; connection will be discarded", e);
 			return false;

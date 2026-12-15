@@ -12,7 +12,7 @@ min_size = 5
 max_size = 15
 
 [database.pool.connection]
-validation_timeout_millis = 1500  # set to 0 to disable timeout
+validation_timeout_seconds = 5    # set to 0 to disable timeout
 idle_threshold_millis = 600_000   # time for which a connection may be idle before being rendered non-reusable
 max_lifetime_millis = 1_800_000
 acquisition_timeout_millis = 5000

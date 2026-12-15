@@ -57,14 +57,14 @@ public record ConnectionPoolConfig(
 	}
 
 	public record ConnectionConfig(
-			long validationTimeoutMillis,
+			int validationTimeoutSeconds,
 			long idleThresholdMillis,
 			long maxLifetimeMillis,
 			long acquisitionTimeoutMillis) {
 
 		public ConnectionConfig {
-			require(validationTimeoutMillis > 0,
-					"validationTimeoutMillis must be > 0 but was " + validationTimeoutMillis);
+			require(validationTimeoutSeconds > 0,
+					"validationTimeoutMillis must be > 0 but was " + validationTimeoutSeconds);
 			require(acquisitionTimeoutMillis > 0,
 					"acquisitionTimeoutMillis must be > 0 but was " + acquisitionTimeoutMillis);
 			require(idleThresholdMillis >= 0,
