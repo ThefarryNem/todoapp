@@ -3,13 +3,13 @@ package todoapp.security.password;
 import java.util.List;
 
 public class PasswordValidationResult {
-	private List<String> errors;
+	private List<PasswordViolation> errors;
 
-	PasswordValidationResult(List<String> errors) {
+	PasswordValidationResult(List<PasswordViolation> errors) {
 		this.errors = errors;
 	}
 
-	public List<String> errors() {
+	public List<PasswordViolation> errors() {
 		return errors;
 	}
 

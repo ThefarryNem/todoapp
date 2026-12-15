@@ -10,7 +10,9 @@ import todoapp.Dtos.Users.UserResponseDto;
 import todoapp.dao.DuplicateEmailException;
 import todoapp.dao.UserDao;
 import todoapp.security.password.HashedPassword;
+import todoapp.security.password.PasswordPolicy;
 import todoapp.security.password.PasswordService;
+import todoapp.security.password.PasswordValidationResult;
 
 public class UserService {
 	private final PasswordService passwordService;
@@ -22,8 +24,13 @@ public class UserService {
 	}
 
 	public UserResponseDto registerUser(RegisterRequestDto request)
-			throws SQLException, InterruptedException, DuplicateEmailException {
+			throws SQLException, InterruptedException, DuplicateEmailException, BadPasswordException {
+		PasswordValidationResult result = PasswordPolicy.validate(request.password());
+		if (!result.valid())
+			throw new BadPasswordException("Password does not match criteria", result.errors());
+
 		var passwordCharArr = request.password().toCharArray();
+
 		HashedPassword hash = passwordService.hash(passwordCharArr);
 
 		return userDao.create(request, hash.format());
@@ -49,6 +56,5 @@ public class UserService {
 			default:
 				throw new AuthenticationException("Failed to verify user's password");
 		}
-
 	}
 }
