@@ -1,3 +1,7 @@
+# override file is passed as an environment variable
+# it only overrides values defined in the file,
+# so if you want to keep some values unchanged, don't include them in the override file
+
 [database]
 server = "localhost"
 port = 5432
@@ -20,3 +24,22 @@ key_bytes = 32
 
 [tomcat]
 port = 8080
+
+#TODO: none of these are used yet. implement them perhaps?
+[logging]
+level = "INFO"
+format = "text" # enum: "text" | "json" — see caveat below
+
+[logging.file]
+directory = "/var/log/myapp" # fills ${dir}
+level = "INFO"               # fills ${fileLevel}
+max_bytes = 10_485_760       # fills ${fileLimit}
+max_files = 5                # fills ${fileCount}
+append = true                # fills ${fileAppend}
+
+[logging.console]
+level = "INFO" # fills ${consoleLevel}
+
+# Per-logger levels — NOT in properties; applied programmatically (see below)
+[logging.loggers]
+"com.example.app.dao" = "FINE"
