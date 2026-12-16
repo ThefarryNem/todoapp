@@ -9,6 +9,7 @@ import todoapp.Dtos.Workspaces.CreateWorkspaceRequestDto;
 import todoapp.Dtos.Workspaces.Role;
 import todoapp.Dtos.Workspaces.WorkspaceMemberResponseDto;
 import todoapp.Dtos.Workspaces.WorkspaceResponseDto;
+import todoapp.dao.DuplicateWorkspaceException;
 import todoapp.dao.WorkspaceDao;
 import todoapp.dao.WorkspaceMembersDao;
 import todoapp.pool.ConnectionPool;
@@ -30,7 +31,7 @@ public final class WorkspaceService {
 
 	public WorkspaceResponseDto createWorkspace(
 			CreateWorkspaceRequestDto request,
-			long creatorUserId) throws SQLException, InterruptedException {
+			long creatorUserId) throws SQLException, InterruptedException, DuplicateWorkspaceException {
 		try (var connection = pool.getConnection()) {
 			connection.setAutoCommit(false);
 
@@ -55,8 +56,7 @@ public final class WorkspaceService {
 	// Only admins may add members. New members can be 'read_only' or 'editor'.
 	public void addMember(
 			AddWorkspaceMemberRequestDto addMemberDto,
-			long requestingUserId,
-			Role role) throws SQLException, InterruptedException {
+			long requestingUserId) throws SQLException, InterruptedException {
 
 		try (var connection = pool.getConnection()) {
 			connection.setAutoCommit(false);
@@ -64,7 +64,7 @@ public final class WorkspaceService {
 			try {
 				throwIfNotAdmin(connection, addMemberDto.workspaceId(), addMemberDto.userId());
 				workspaceMembersDao.addUserToWorkspace(connection, addMemberDto.workspaceId(), addMemberDto.userId(),
-						role);
+						addMemberDto.memberRole());
 				connection.commit();
 			} catch (SQLException | RuntimeException e) {
 				rollbackQuietly(connection, e);
@@ -73,7 +73,7 @@ public final class WorkspaceService {
 		}
 	}
 
-	// Only admins may change a member's role. Any of the three roles is valid.
+	// Only admins may change a member's role.
 	public void changeMemberRole(
 			long workspaceId,
 			long requestingUserId,
@@ -133,6 +133,10 @@ public final class WorkspaceService {
 		}
 	}
 
+	public List<WorkspaceResponseDto> listWorkspacesForUser(long userId) throws SQLException, InterruptedException {
+		return workspaceDao.findForUser(userId);
+	}
+
 	// Any member of the workspace may list its members.
 	public List<WorkspaceMemberResponseDto> listMembers(
 			long workspaceId,
@@ -156,14 +160,14 @@ public final class WorkspaceService {
 				.orElseThrow(() -> new SecurityException(
 						"User " + userId + " is not a member of workspace " + workspaceId));
 
-		if (!Role.admin.equals(role)) {
+		if (Role.admin != role) {
 			throw new SecurityException(
 					"User " + userId + " is not an admin of workspace " + workspaceId);
 		}
 	}
 
 	private static void throwIfRoleCantBeAssigned(Role role) {
-		if (!Role.read_only.equals(role) && !Role.editor.equals(role)) {
+		if (Role.admin == role) {
 			throw new IllegalArgumentException(
 					"New members may only be '" + Role.read_only + "' or '" + Role.editor + "'");
 		}

@@ -23,7 +23,7 @@ public final class WorkspaceDao {
 	public WorkspaceResponseDto create(
 			Connection connection,
 			CreateWorkspaceRequestDto request,
-			long createdByUserId) throws SQLException, InterruptedException {
+			long createdByUserId) throws SQLException, InterruptedException, DuplicateWorkspaceException {
 		String sql = """
 				INSERT INTO workspaces (name, created_by)
 				VALUES (?, ?)
@@ -40,6 +40,12 @@ public final class WorkspaceDao {
 					throw new SQLException("Creating workspace returned no row");
 				}
 				return mapWorkspace(result);
+			} catch (SQLException e) {
+				if ("23505".equals(e.getSQLState())) {
+					throw new DuplicateWorkspaceException(createdByUserId, request.workspaceName(),
+							"User tried to create a workspace with a non-unique name", e);
+				}
+				throw e;
 			}
 		}
 	}

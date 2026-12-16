@@ -21,6 +21,7 @@ import todoapp.service.UserNotFoundException;
 import todoapp.service.UserService;
 import todoapp.web.Bundles;
 import todoapp.web.Views;
+import todoapp.web.servlet.Servlets.BundleResolver;
 
 @WebServlet("/auth/login")
 public class LoginServlet extends HttpServlet {
@@ -40,8 +41,12 @@ public class LoginServlet extends HttpServlet {
 
 		if (email == null || email.isBlank() || password == null || password.isEmpty()) {
 			LOGGER.warning("Login rejected: required field missing");
-			Servlets.forwardWithErrors(req, resp, Views.LOGIN,
-					List.of(Bundles.messages(req, "auth.error.requiredFields")));
+			Servlets.forwardWithErrors(
+					req,
+					resp,
+					Views.LOGIN,
+					BundleResolver.MESSAGES,
+					"auth.error,requiredFields");
 			return;
 		}
 
@@ -53,8 +58,12 @@ public class LoginServlet extends HttpServlet {
 
 			if (result.isEmpty()) {
 				LOGGER.warning("Login failed: invalid credentials");
-				Servlets.forwardWithErrors(req, resp, Views.LOGIN,
-						List.of(Bundles.messages(req, "auth.error.invalidCredentials")));
+				Servlets.forwardWithErrors(
+						req,
+						resp,
+						Views.LOGIN,
+						BundleResolver.MESSAGES,
+						"auth.error.invalidCredentials");
 				return;
 			}
 
@@ -69,8 +78,12 @@ public class LoginServlet extends HttpServlet {
 
 		} catch (UserNotFoundException e) {
 			LOGGER.info("Login failed: invalid credentials");
-			Servlets.forwardWithErrors(req, resp, Views.LOGIN,
-					List.of(Bundles.messages(req, "auth.error.invalidCredentials")));
+			Servlets.forwardWithErrors(
+					req,
+					resp,
+					Views.LOGIN,
+					BundleResolver.MESSAGES,
+					"auth.error.invalidCredentials");
 
 		} catch (AuthenticationException e) {
 			LOGGER.log(

@@ -76,9 +76,19 @@ public final class Dtos {
 		}
 
 		public enum Role {
-			read_only,
-			editor,
-			admin
+			read_only("read_only"),
+			editor("editor"),
+			admin("admin");
+
+			private final String databaseName;
+
+			Role(String databaseName) {
+				this.databaseName = databaseName;
+			}
+
+			public String databaseName() {
+				return databaseName;
+			}
 		}
 
 		private Workspaces() {

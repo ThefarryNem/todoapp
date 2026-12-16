@@ -14,12 +14,12 @@ public final class Bundles {
 	private Bundles() {
 	}
 
-	public static ResourceBundle messages(HttpServletRequest req) {
-		return messages(req.getLocale());
-	}
-
 	public static ResourceBundle messages(Locale locale) {
 		return ResourceBundle.getBundle(MESSAGES, locale);
+	}
+
+	public static ResourceBundle messages(HttpServletRequest req) {
+		return messages(req.getLocale());
 	}
 
 	public static String messages(HttpServletRequest req, String key) {
@@ -30,9 +30,10 @@ public final class Bundles {
 			List<PasswordViolation> violations, Locale locale) {
 		ResourceBundle bundle = messages(locale);
 		return violations.stream()
-				.map(v -> new MessageFormat(
-						bundle.getString(v.error().messageKey()), locale)
-						.format(v.args().toArray()))
+				.map(violation -> new MessageFormat(
+						bundle.getString(violation.error().messageKey()),
+						locale)
+						.format(violation.args().toArray()))
 				.toList();
 	}
 }
