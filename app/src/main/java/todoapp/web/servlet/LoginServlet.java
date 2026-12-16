@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
-import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -20,6 +19,7 @@ import todoapp.Dtos.Users.UserResponseDto;
 import todoapp.service.AuthenticationException;
 import todoapp.service.UserNotFoundException;
 import todoapp.service.UserService;
+import todoapp.web.Bundles;
 import todoapp.web.Views;
 
 @WebServlet("/auth/login")
@@ -40,9 +40,8 @@ public class LoginServlet extends HttpServlet {
 
 		if (email == null || email.isBlank() || password == null || password.isEmpty()) {
 			LOGGER.warning("Login rejected: required field missing");
-			forwardWithErrors(req, resp,
-					List.of(ResourceBundle.getBundle("MessagesBundle", req.getLocale())
-							.getString("auth.error.requiredFields")));
+			Servlets.forwardWithErrors(req, resp, Views.LOGIN,
+					List.of(Bundles.messages(req, "auth.error.requiredFields")));
 			return;
 		}
 
@@ -54,9 +53,8 @@ public class LoginServlet extends HttpServlet {
 
 			if (result.isEmpty()) {
 				LOGGER.warning("Login failed: invalid credentials");
-				forwardWithErrors(req, resp,
-						List.of(ResourceBundle.getBundle("MessagesBundle", req.getLocale())
-								.getString("auth.error.invalidCredentials")));
+				Servlets.forwardWithErrors(req, resp, Views.LOGIN,
+						List.of(Bundles.messages(req, "auth.error.invalidCredentials")));
 				return;
 			}
 
@@ -70,13 +68,17 @@ public class LoginServlet extends HttpServlet {
 			resp.sendRedirect(req.getContextPath() + "/workspace");
 
 		} catch (UserNotFoundException e) {
-			LOGGER.fine("Login failed: invalid credentials");
-			forwardWithErrors(req, resp,
-					List.of(ResourceBundle.getBundle("MessagesBundle", req.getLocale())
-							.getString("auth.error.invalidCredentials")));
+			LOGGER.info("Login failed: invalid credentials");
+			Servlets.forwardWithErrors(req, resp, Views.LOGIN,
+					List.of(Bundles.messages(req, "auth.error.invalidCredentials")));
 
 		} catch (AuthenticationException e) {
-			LOGGER.log(Level.SEVERE, String.format("Login failed for user=%d: %s", e.forUserId(), e.getMessage()), e);
+			LOGGER.log(
+					Level.SEVERE,
+					String.format("Login failed for user=%d: %s",
+							e.forUserId(),
+							e.getMessage()),
+					e);
 			resp.sendRedirect(req.getContextPath() + "/error");
 
 		} catch (SQLException | InterruptedException e) {
@@ -85,12 +87,5 @@ public class LoginServlet extends HttpServlet {
 			LOGGER.log(Level.SEVERE, "Login failed due to database error", e);
 			resp.sendRedirect(req.getContextPath() + "/error");
 		}
-	}
-
-	private void forwardWithErrors(HttpServletRequest req, HttpServletResponse resp,
-			List<String> errors)
-			throws ServletException, IOException {
-		req.setAttribute("errors", errors);
-		req.getRequestDispatcher(Views.LOGIN).forward(req, resp);
 	}
 }

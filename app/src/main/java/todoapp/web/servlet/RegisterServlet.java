@@ -24,6 +24,7 @@ import todoapp.security.password.PasswordValidationResult;
 import todoapp.security.password.PasswordViolation;
 import todoapp.service.BadPasswordException;
 import todoapp.service.UserService;
+import todoapp.web.Bundles;
 import todoapp.web.Views;
 
 @WebServlet("/auth/register")
@@ -44,8 +45,9 @@ public class RegisterServlet extends HttpServlet {
 
 		if (email == null || email.isBlank() || password == null || password.isEmpty()) {
 			LOGGER.warning("Registration rejected: required field missing");
-			forwardWithErrors(req, resp, List.of(ResourceBundle.getBundle("MessagesBundle", req.getLocale())
-					.getString("auth.error.requiredFields")));
+			Servlets.forwardWithErrors(req, resp, Views.REGISTER,
+					List.of(ResourceBundle.getBundle("MessagesBundle", req.getLocale())
+							.getString("auth.error.requiredFields")));
 			return;
 		}
 
@@ -54,10 +56,12 @@ public class RegisterServlet extends HttpServlet {
 
 		PasswordPolicy policy = userService.passwordPolicy();
 		PasswordValidationResult result = policy.validate(password);
+
 		if (!result.valid()) {
-			LOGGER.log(Level.WARNING, "Registration rejected: password policy violation {0}",
+			LOGGER.log(Level.WARNING, "Registration rejected server-side after passing client validation: {0}",
 					violationNames(result.errors()));
-			forwardWithErrors(req, resp, localize(result.errors(), req.getLocale()));
+			Servlets.forwardWithErrors(req, resp, Views.REGISTER,
+					Bundles.localizePasswordViolations(result.errors(), req.getLocale()));
 			return;
 		}
 
@@ -75,13 +79,15 @@ public class RegisterServlet extends HttpServlet {
 
 		} catch (DuplicateEmailException e) {
 			LOGGER.info("Registration rejected: duplicate email");
-			forwardWithErrors(req, resp, List.of(ResourceBundle.getBundle("MessagesBundle", req.getLocale())
-					.getString("auth.error.emailAlreadyRegistered")));
+			Servlets.forwardWithErrors(req, resp, Views.REGISTER,
+					List.of(ResourceBundle.getBundle("MessagesBundle", req.getLocale())
+							.getString("auth.error.emailAlreadyRegistered")));
 		} catch (BadPasswordException e) {
 			// normally caught by pre-validation, but do this just in case
 			LOGGER.log(Level.WARNING, "Registration rejected by service: password policy violation {0}",
 					violationNames(e.errors()));
-			forwardWithErrors(req, resp, localize(e.errors(), req.getLocale()));
+			Servlets.forwardWithErrors(req, resp, Views.REGISTER,
+					Bundles.localizePasswordViolations(e.errors(), req.getLocale()));
 		} catch (SQLException | InterruptedException e) {
 			if (e instanceof InterruptedException) {
 				Thread.currentThread().interrupt();
@@ -93,21 +99,5 @@ public class RegisterServlet extends HttpServlet {
 
 	private static List<String> violationNames(List<PasswordViolation> violations) {
 		return violations.stream().map(v -> v.error().name()).toList();
-	}
-
-	private List<String> localize(List<PasswordViolation> violations, Locale locale) {
-		ResourceBundle bundle = ResourceBundle.getBundle("MessagesBundle", locale);
-		return violations.stream()
-				.map(v -> new MessageFormat(
-						bundle.getString(v.error().messageKey()), locale)
-						.format(v.args().toArray()))
-				.toList();
-	}
-
-	private void forwardWithErrors(HttpServletRequest req, HttpServletResponse resp,
-			List<String> errors)
-			throws ServletException, IOException {
-		req.setAttribute("errors", errors);
-		req.getRequestDispatcher(Views.REGISTER).forward(req, resp);
 	}
 }
