@@ -2,18 +2,20 @@ package todoapp.security.password;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public final class PasswordService {
-	private final Map<String, PasswordHasher> algorithNameToHashers;
+	private final Map<String, PasswordHasher> algorithmNameToHashers;
 	private final PasswordHasher currentHasher;
 
 	public PasswordService(PasswordHasher current, PasswordHasher... others) {
 		currentHasher = current;
 
-		algorithNameToHashers = new HashMap<>();
-		algorithNameToHashers.put(current.algorithmName(), current);
+		algorithmNameToHashers = new HashMap<>();
+		algorithmNameToHashers.put(current.algorithmName(), current);
 		for (PasswordHasher hasher : others)
-			algorithNameToHashers.put(hasher.algorithmName(), hasher);
+			algorithmNameToHashers.put(hasher.algorithmName(), hasher);
 	}
 
 	public HashedPassword hash(char[] password) {
@@ -25,10 +27,11 @@ public final class PasswordService {
 		try {
 			stored = HashedPassword.parse(storedHash);
 		} catch (IllegalArgumentException e) {
+			Logger.getLogger(PasswordService.class.getName()).log(Level.INFO, "error while parsing hashed password", e);
 			return MatchResult.MALFORMED;
 		}
 
-		var hasher = algorithNameToHashers.get(stored.algorithmName());
+		var hasher = algorithmNameToHashers.get(stored.algorithmName());
 		if (hasher == null) {
 			return MatchResult.UNSUPPORTED_ALGORITHM;
 		}

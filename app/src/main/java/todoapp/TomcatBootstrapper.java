@@ -11,11 +11,15 @@ import java.util.logging.Logger;
 import org.apache.catalina.Context;
 import org.apache.catalina.LifecycleException;
 import org.apache.catalina.core.StandardContext;
+import org.apache.catalina.loader.ParallelWebappClassLoader;
+import org.apache.catalina.loader.WebappLoader;
 import org.apache.catalina.startup.ContextConfig;
 import org.apache.catalina.startup.Tomcat;
 import org.apache.catalina.webresources.DirResourceSet;
 import org.apache.catalina.webresources.JarResourceSet;
 import org.apache.catalina.webresources.StandardRoot;
+
+import todoapp.web.listener.ServicesLoader;
 
 public class TomcatBootstrapper {
 	private static final Logger LOGGER = Logger.getLogger(TomcatBootstrapper.class.getName());
@@ -82,7 +86,11 @@ public class TomcatBootstrapper {
 		ctx.addLifecycleListener(new ContextConfig());
 
 		var loader = new ServicesLoader(appContext.services());
-		((StandardContext) ctx).addApplicationEventListener(loader);
+		((StandardContext) ctx).addApplicationLifecycleListener(loader);
+
+		var webappLoader = new WebappLoader();
+		webappLoader.setDelegate(true);
+		ctx.setLoader(webappLoader);
 
 		tomcat.getConnector();
 

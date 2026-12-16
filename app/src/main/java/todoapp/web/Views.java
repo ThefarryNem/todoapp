@@ -1,0 +1,13 @@
+package todoapp.web;
+
+public final class Views {
+	private Views() {
+	}
+
+	public static final String LOGIN = "/WEB-INF/jsp/auth/login.jsp";
+	public static final String REGISTER = "/WEB-INF/jsp/auth/register.jsp";
+	public static final String ERROR = "/WEB-INF/jsp/error.jsp";
+	public static final String WORKSPACES = "/WEB-INF/jsp/workspaces/list.jsp";
+	public static final String WORKSPACE_NEW = "/WEB-INF/jsp/workspaces/new.jsp";
+	public static final String WORKSPACE_DETAIL = "/WEB-INF/jsp/workspaces/detail.jsp";
+}

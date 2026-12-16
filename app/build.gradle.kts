@@ -25,6 +25,10 @@ dependencies {
 	// Jasper, the tomcat jsp engine
 	implementation("org.apache.tomcat.embed:tomcat-embed-jasper:11.0.26")
 
+	// jslt
+	implementation("jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:3.0.2")
+	implementation("org.glassfish.web:jakarta.servlet.jsp.jstl:3.0.1")
+
 	// jakarta
 	implementation("jakarta.servlet:jakarta.servlet-api:6.1.0")
 
@@ -51,4 +55,10 @@ tasks.withType<Test>().configureEach {
 
 tasks.withType<JavaExec>().configureEach {
     systemProperty("project.root", rootProject.projectDir.absolutePath)
+}
+
+sourceSets {
+    main {
+        output.setResourcesDir(java.destinationDirectory.get().asFile)
+    }
 }

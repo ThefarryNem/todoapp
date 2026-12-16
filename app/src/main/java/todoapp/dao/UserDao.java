@@ -19,7 +19,7 @@ public class UserDao {
 	}
 
 	public UserResponseDto create(
-			RegisterRequestDto request,
+			String email,
 			String passwordHash) throws SQLException, InterruptedException, DuplicateEmailException {
 		String sql = """
 				INSERT INTO users (email, password_hash)
@@ -30,7 +30,7 @@ public class UserDao {
 		try (var connection = pool.getConnection();
 				PreparedStatement statement = connection.prepareStatement(sql)) {
 
-			statement.setString(1, request.email());
+			statement.setString(1, email);
 			statement.setString(2, passwordHash);
 
 			try (var result = statement.executeQuery()) {
@@ -40,7 +40,7 @@ public class UserDao {
 				return mapUser(result);
 			} catch (SQLException e) {
 				if ("23505".equals(e.getSQLState())) {
-					throw new DuplicateEmailException(request.email(), e);
+					throw new DuplicateEmailException(email, e);
 				}
 				throw e;
 			}

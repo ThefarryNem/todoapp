@@ -7,7 +7,7 @@ public class PasswordPolicy {
 	private static final int MIN_PASSWORD_LENGTH = 12;
 	private static final int MAX_PASSWORD_BYTES = 72;
 
-	public static PasswordValidationResult validate(String password) {
+	public PasswordValidationResult validate(String password) {
 		var errors = new ArrayList<PasswordViolation>();
 		if (password.length() < MIN_PASSWORD_LENGTH)
 			errors.add(PasswordViolation.of(PasswordError.TOO_SHORT, MIN_PASSWORD_LENGTH));

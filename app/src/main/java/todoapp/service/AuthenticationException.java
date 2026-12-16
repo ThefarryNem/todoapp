@@ -1,7 +1,14 @@
 package todoapp.service;
 
 public class AuthenticationException extends Exception {
-	public AuthenticationException(String message) {
+	private final long userId;
+
+	public AuthenticationException(long forUserId, String message) {
 		super(message);
+		this.userId = forUserId;
+	}
+
+	public long forUserId() {
+		return userId;
 	}
 }

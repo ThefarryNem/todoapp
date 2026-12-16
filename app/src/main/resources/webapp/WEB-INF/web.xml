@@ -5,8 +5,19 @@
                              https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd"
          version="6.1"
          metadata-complete="false">
+
 	<error-page>
 		<error-code>404</error-code>
         <location>/whoops</location>
 	</error-page>
+
+	<session-config>
+		<session-timeout>30</session-timeout>
+		<cookie-config>
+			<http-only>true</http-only>
+			<secure>false</secure> <!-- true when served over HTTPS -->
+		</cookie-config>
+		<tracking-mode>COOKIE</tracking-mode>
+	</session-config>
+
 </web-app>

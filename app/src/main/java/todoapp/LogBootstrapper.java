@@ -13,10 +13,14 @@ import java.util.logging.LogManager;
 import java.util.logging.Logger;
 
 public final class LogBootstrapper {
-
 	private static final String CONFIG_FILENAME_IN_RESOURCES = "/logging.properties";
+	// TODO: maybe put some of these values in the config file
 	private static final String PROJECT_ROOT_PROPERTY_NAME = "project.root";
 	private static final String REPLACED_FILE_PATTERN_DIR = "${dir}";
+
+	private static final int MAX_LOG_SIZE_BEFORE_ROTATION = 1_048_576;
+	private static final int MAX_LOG_FILE_COUNT = 5;
+	private static boolean APPEND_LOGS_ON_RESTART = false;
 	// java.util.logging.FileHandler.pattern = ${logging.dir}/myapp%g.log
 	// private static final String FILE_PATTERN_KEY =
 	// "java.util.logging.FileHandler.pattern";
@@ -77,9 +81,9 @@ public final class LogBootstrapper {
 		try {
 			var catalinaHandler = new java.util.logging.FileHandler(
 					logDirPath.resolve("catalina%g.log").toString(),
-					1_048_576, // limit
-					5, // count
-					false // append = false -> truncate on restart
+					MAX_LOG_SIZE_BEFORE_ROTATION, // limit
+					MAX_LOG_FILE_COUNT, // count
+					APPEND_LOGS_ON_RESTART // append = false -> truncate on restart
 			);
 			catalinaHandler.setLevel(Level.INFO);
 			catalinaHandler.setFormatter(new java.util.logging.SimpleFormatter());

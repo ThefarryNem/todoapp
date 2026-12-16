@@ -13,6 +13,7 @@ import todoapp.dao.WorkspaceDao;
 import todoapp.dao.WorkspaceMembersDao;
 import todoapp.pool.ConnectionPool;
 import todoapp.pool.ConnectionPoolImpl;
+import todoapp.security.password.PasswordPolicy;
 import todoapp.security.password.PasswordService;
 import todoapp.security.password.Pbkdf2HasherConfig;
 import todoapp.security.password.Pbkdf2PasswordHasher;
@@ -50,8 +51,9 @@ public record AppContext(ConnectionPool pool, Daos daos, Services services) {
 		public static Services create(ConnectionPool pool, Daos daos, Pbkdf2HasherConfig hasherCfg) {
 			var passwordHasher = new Pbkdf2PasswordHasher(hasherCfg);
 			var passwordService = new PasswordService(passwordHasher);
+			var passwordPolicy = new PasswordPolicy();
 			return new Services(
-					new UserService(passwordService, daos.userDao),
+					new UserService(passwordService, passwordPolicy, daos.userDao),
 					new WorkspaceService(pool, daos.workspaceDao, daos.workspaceMembersDao),
 					new NoteService(pool, daos.noteDao, daos.workspaceMembersDao),
 					new TagService(pool, daos.tagDao, daos.noteTagsDao, daos.noteDao, daos.workspaceMembersDao));

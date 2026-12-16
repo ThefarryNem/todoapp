@@ -2,6 +2,7 @@ package todoapp.service;
 
 import java.sql.SQLException;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 import todoapp.Dtos.Users.LoginRequestDto;
 import todoapp.Dtos.Users.RegisterRequestDto;
@@ -16,16 +17,22 @@ import todoapp.security.password.PasswordValidationResult;
 
 public class UserService {
 	private final PasswordService passwordService;
+	private final PasswordPolicy policy;
 	private final UserDao userDao;
 
-	public UserService(PasswordService passwordService, UserDao userDao) {
+	public UserService(PasswordService passwordService, PasswordPolicy policy, UserDao userDao) {
 		this.passwordService = passwordService;
+		this.policy = policy;
 		this.userDao = userDao;
+	}
+
+	public PasswordPolicy passwordPolicy() {
+		return policy;
 	}
 
 	public UserResponseDto registerUser(RegisterRequestDto request)
 			throws SQLException, InterruptedException, DuplicateEmailException, BadPasswordException {
-		PasswordValidationResult result = PasswordPolicy.validate(request.password());
+		PasswordValidationResult result = policy.validate(request.password());
 		if (!result.valid())
 			throw new BadPasswordException("Password does not match criteria", result.errors());
 
@@ -33,28 +40,31 @@ public class UserService {
 
 		HashedPassword hash = passwordService.hash(passwordCharArr);
 
-		return userDao.create(request, hash.format());
+		return userDao.create(request.email(), hash.format());
 	}
 
 	public Optional<UserResponseDto> verifyUserPassword(LoginRequestDto request)
 			throws UserNotFoundException, SQLException, InterruptedException, AuthenticationException {
 		var user = userDao.findUserWithCredentialsByEmail(request.email())
 				.orElseThrow(() -> new UserNotFoundException(
-						"Tried to verify password of user" + request.email() + ", but such user isn't registered"));
+						"Tried to verify password of user " + request.email() + ", but such user isn't registered"));
 
 		var passwordCharArr = request.password().toCharArray();
 		var match = passwordService.verify(passwordCharArr, user.passwordHash());
-		switch (match) {
-			case MISMATCH:
-				return Optional.empty();
-			case MATCH:
-				return Optional.of(new UserResponseDto(user.id(), user.email(), user.createdAt()));
-			case MATCH_NEEDS_REHASH:
+		return switch (match) {
+			case MISMATCH -> Optional.empty();
+			case MATCH -> Optional.of(new UserResponseDto(user.id(), user.email(), user.createdAt()));
+			case MATCH_NEEDS_REHASH -> {
 				userDao.updatePasswordHash(new UpdatePasswordHashRequestDto(user.id(),
 						passwordService.hash(passwordCharArr), user.passwordHash()));
-				return Optional.of(new UserResponseDto(user.id(), user.email(), user.createdAt()));
-			default:
-				throw new AuthenticationException("Failed to verify user's password");
-		}
+				yield Optional.of(new UserResponseDto(user.id(), user.email(), user.createdAt()));
+			}
+			case MALFORMED ->
+				throw new AuthenticationException(user.id(),
+						"Stored hash is malformed");
+			case UNSUPPORTED_ALGORITHM -> throw new AuthenticationException(
+					user.id(),
+					"Stored hash used unsupported algorithm");
+		};
 	}
 }

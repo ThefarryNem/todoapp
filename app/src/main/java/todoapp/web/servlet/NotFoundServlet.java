@@ -1,4 +1,4 @@
-package todoapp.servlets;
+package todoapp.web.servlet;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;

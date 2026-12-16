@@ -1,21 +1,35 @@
 package todoapp.security.password;
 
 import java.util.Base64;
+import java.util.Base64.Decoder;
+import java.util.Base64.Encoder;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public record HashedPassword(String algorithmName, String params, byte[] salt, byte[] hash) {
+	private static final Encoder ENCODER = Base64.getEncoder().withoutPadding();
+	private static final Decoder DECODER = Base64.getDecoder();
+
 	public String format() {
-		return String.format("%s:%s:%s:%s", algorithmName, params, salt, hash);
+		return String.format(
+				"%s:%s:%s:%s",
+				algorithmName,
+				params,
+				ENCODER.encodeToString(salt),
+				ENCODER.encodeToString(hash));
 	}
 
 	public static HashedPassword parse(String str) {
-		var split = str.split(":");
-		var decoder = Base64.getDecoder();
+		var split = str.split(":", -1);
+
+		if (split.length != 4)
+			throw new IllegalArgumentException("Malformed hashed password: expected 4 fields, got " + split.length);
 
 		var algorithmName = split[0];
-		var iterations = split[1];
-		var salt = decoder.decode(split[2]);
-		var hash = decoder.decode(split[3]);
+		var params = split[1];
+		var salt = DECODER.decode(split[2]);
+		var hash = DECODER.decode(split[3]);
 
-		return new HashedPassword(algorithmName, iterations, salt, hash);
+		return new HashedPassword(algorithmName, params, salt, hash);
 	}
 }
