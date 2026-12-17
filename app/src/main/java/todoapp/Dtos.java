@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import todoapp.security.password.HashedPassword;
+import todoapp.security.workspace.WorkspaceName;
 
 public final class Dtos {
 	public final class Users {
@@ -43,7 +44,7 @@ public final class Dtos {
 
 	public final class Workspaces {
 		public record CreateWorkspaceRequestDto(
-				String workspaceName) {
+				WorkspaceName workspaceName) {
 		}
 
 		public record UpdateWorkspaceRequestDto(
@@ -53,7 +54,7 @@ public final class Dtos {
 		public record WorkspaceResponseDto(
 				Long id,
 				String workspaceName,
-				Long createdBy,
+				long createdBy,
 				Timestamp createdAt) {
 		}
 
@@ -75,17 +76,18 @@ public final class Dtos {
 				String memberRole) {
 		}
 
-		public enum Role {
-			read_only("read_only"),
-			editor("editor"),
-			admin("admin");
+		public enum Role implements DatabaseStringEnum {
+			READ_ONLY("read_only"),
+			EDITOR("editor"),
+			ADMIN("admin");
 
 			private final String databaseName;
 
-			Role(String databaseName) {
+			private Role(String databaseName) {
 				this.databaseName = databaseName;
 			}
 
+			@Override
 			public String databaseName() {
 				return databaseName;
 			}
@@ -96,13 +98,47 @@ public final class Dtos {
 	}
 
 	public final class Notes {
+		public enum Priority implements DatabaseStringEnum {
+			LOW("low"),
+			MEDIUM("medium"),
+			HIGH("high");
+
+			private final String databaseName;
+
+			private Priority(String databaseName) {
+				this.databaseName = databaseName;
+			}
+
+			@Override
+			public String databaseName() {
+				return databaseName;
+			}
+		}
+
+		public enum Status implements DatabaseStringEnum {
+			NOT_STARTED("not_started"),
+			IN_PROGRESS("in_progress"),
+			COMPLETED("completed");
+
+			private final String databaseName;
+
+			private Status(String databaseName) {
+				this.databaseName = databaseName;
+			}
+
+			@Override
+			public String databaseName() {
+				return databaseName;
+			}
+		}
+
 		public record CreateNoteRequestDto(
 				String title,
 				String body,
 				Optional<String> description,
 				Optional<Timestamp> deadline,
-				String priority,
-				String status,
+				Priority priority,
+				Status status,
 				long createdById) {
 		}
 
@@ -111,8 +147,8 @@ public final class Dtos {
 				String body,
 				Optional<String> description,
 				Optional<Timestamp> deadline,
-				String priority,
-				String status,
+				Priority priority,
+				Status status,
 				long updatedById) {
 		}
 
@@ -123,8 +159,8 @@ public final class Dtos {
 				String body,
 				Optional<String> description,
 				Optional<Timestamp> deadline,
-				String priority,
-				String status,
+				Priority priority,
+				Status status,
 				long createdBy,
 				Timestamp createdAt,
 				long lastUpdatedBy,

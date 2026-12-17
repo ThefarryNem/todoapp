@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import todoapp.DatabaseStringEnum;
 import todoapp.Dtos;
 import todoapp.Dtos.Workspaces.Role;
 import todoapp.Dtos.Workspaces.WorkspaceMemberResponseDto;
@@ -27,14 +28,14 @@ public final class WorkspaceMembersDao {
 			long userId,
 			Role memberRole) throws SQLException {
 		String sql = """
-				INSERT INTO workspace_members (workspace_id, user_id, role)
+				INSERT INTO workspace_members (workspace_id, user_id, user_role)
 				VALUES (?, ?, ?)
 				""";
 
 		try (PreparedStatement statement = connection.prepareStatement(sql)) {
 			statement.setLong(1, workspaceId);
 			statement.setLong(2, userId);
-			statement.setString(3, memberRole.toString());
+			statement.setString(3, memberRole.databaseName());
 			statement.executeUpdate();
 		}
 	}
@@ -42,7 +43,7 @@ public final class WorkspaceMembersDao {
 	public List<WorkspaceMemberResponseDto> getAllUsersInWorkspace(
 			long workspaceId) throws SQLException, InterruptedException {
 		String sql = """
-				SELECT wm.workspace_id, wm.user_id, u.email, wm.role, wm.joined_at
+				SELECT wm.workspace_id, wm.user_id, u.email, wm.user_role, wm.joined_at
 				FROM workspace_members wm
 				JOIN users u ON u.id = wm.user_id
 				WHERE wm.workspace_id = ?
@@ -70,7 +71,7 @@ public final class WorkspaceMembersDao {
 			long workspaceId,
 			long userId) throws SQLException, InterruptedException {
 		String sql = """
-				SELECT wm.workspace_id, wm.user_id, u.email, wm.role, wm.joined_at
+				SELECT wm.workspace_id, wm.user_id, u.email, wm.user_role, wm.joined_at
 				FROM workspace_members wm
 				JOIN users u ON u.id = wm.user_id
 				WHERE wm.workspace_id = ? AND wm.user_id = ?
@@ -95,7 +96,7 @@ public final class WorkspaceMembersDao {
 			long workspaceId,
 			long userId) throws SQLException {
 		String sql = """
-				SELECT role
+				SELECT user_role
 				FROM workspace_members
 				WHERE workspace_id = ? AND user_id = ?
 				""";
@@ -106,7 +107,7 @@ public final class WorkspaceMembersDao {
 
 			try (ResultSet result = statement.executeQuery()) {
 				return result.next()
-						? Optional.of(Role.valueOf(result.getString("role")))
+						? Optional.of(DatabaseStringEnum.valueOf(Role.class, result.getString("user_role")))
 						: Optional.empty();
 			}
 		}
@@ -119,7 +120,7 @@ public final class WorkspaceMembersDao {
 			Role memberRole) throws SQLException {
 		String sql = """
 				UPDATE workspace_members
-				SET role = ?
+				SET user_role = ?
 				WHERE workspace_id = ? AND user_id = ?
 				""";
 
@@ -149,7 +150,7 @@ public final class WorkspaceMembersDao {
 
 	private static WorkspaceMemberResponseDto mapMember(ResultSet result)
 			throws SQLException, IllegalArgumentException {
-		var role = Dtos.Workspaces.Role.valueOf(result.getString("role"));
+		var role = DatabaseStringEnum.valueOf(Role.class, result.getString("user_role"));
 		return new WorkspaceMemberResponseDto(
 				result.getLong("workspace_id"),
 				result.getLong("user_id"),
