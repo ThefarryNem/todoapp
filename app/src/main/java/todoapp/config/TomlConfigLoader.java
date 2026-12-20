@@ -13,8 +13,12 @@ import org.tomlj.TomlParseResult;
 import io.github.cdimascio.dotenv.Dotenv;
 import io.github.cdimascio.dotenv.DotenvException;
 import todoapp.TomcatConfig;
-import todoapp.pool.ConnectionPoolConfig;
-import todoapp.pool.ConnectionPoolConfig.*;
+import todoapp.persistence.initializer.SchemaInitializerConfig;
+import todoapp.persistence.pool.ConnectionPoolConfig;
+import todoapp.persistence.pool.ConnectionPoolConfig.ConnectionConfig;
+import todoapp.persistence.pool.ConnectionPoolConfig.PoolConfig;
+import todoapp.persistence.pool.ConnectionPoolConfig.PostgresJdbcUrl;
+import todoapp.persistence.pool.ConnectionPoolConfig.Secrets;
 import todoapp.security.password.Pbkdf2HasherConfig;
 
 public class TomlConfigLoader implements ConfigLoader {
@@ -43,33 +47,49 @@ public class TomlConfigLoader implements ConfigLoader {
 			long maxLifetime = toml.getLong("database.pool.connection.max_lifetime_millis");
 			long acquisitionTimeout = toml.getLong("database.pool.connection.acquisition_timeout_millis");
 
+			boolean initializeSchema = toml.getBoolean("database.schema.initialize");
+			boolean wipeSchema = toml.getBoolean("database.schema.wipe");
+			boolean populateSchema = toml.getBoolean("database.schema.populate");
+
 			int pbkdf2Iterations = toIntExact(toml, "auth.password.pbkdf2.iterations");
 			int pbkdf2SaltBytes = toIntExact(toml, "auth.password.pbkdf2.salt_bytes");
 			int pbkdf2KeyBytes = toIntExact(toml, "auth.password.pbkdf2.key_bytes");
 
 			int tomcatPort = toIntExact(toml, "tomcat.port");
 
-			PostgresJdbcUrl jdbcUrl = new PostgresJdbcUrl(
+			var jdbcUrl = new PostgresJdbcUrl(
 					toml.getString("database.server"),
 					dbPort,
 					toml.getString("database.name"));
 
-			Secrets secrets = new Secrets(
+			var secrets = new Secrets(
 					dotenv.get("db_username"),
 					dotenv.get("db_password"));
 
-			PoolConfig pool = new PoolConfig(initialPoolSize, maxPoolSize);
+			var poolConfig = new PoolConfig(initialPoolSize, maxPoolSize);
 
-			ConnectionConfig connection = new ConnectionConfig(
+			var connectionConfig = new ConnectionConfig(
 					validationTimeout,
 					idleThreshold,
 					maxLifetime,
 					acquisitionTimeout);
 
 			return new AppConfig(
-					new ConnectionPoolConfig(jdbcUrl, secrets, pool, connection),
-					new Pbkdf2HasherConfig(pbkdf2Iterations, pbkdf2SaltBytes, pbkdf2KeyBytes),
-					new TomcatConfig(tomcatPort));
+					new ConnectionPoolConfig(
+							jdbcUrl,
+							secrets,
+							poolConfig,
+							connectionConfig),
+					new SchemaInitializerConfig(
+							initializeSchema,
+							wipeSchema,
+							populateSchema),
+					new Pbkdf2HasherConfig(
+							pbkdf2Iterations,
+							pbkdf2SaltBytes,
+							pbkdf2KeyBytes),
+					new TomcatConfig(
+							tomcatPort));
 
 		} catch (IllegalArgumentException | TomlInvalidTypeException e) {
 			throw new ConfigParseException("Failed to parse config", e);

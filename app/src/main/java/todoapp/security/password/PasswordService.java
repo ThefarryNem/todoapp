@@ -46,6 +46,10 @@ public final class PasswordService {
 	}
 
 	public enum MatchResult {
-		MATCH, MATCH_NEEDS_REHASH, MISMATCH, MALFORMED, UNSUPPORTED_ALGORITHM
+		MATCH,
+		MATCH_NEEDS_REHASH,
+		MISMATCH,
+		MALFORMED,
+		UNSUPPORTED_ALGORITHM
 	}
 }

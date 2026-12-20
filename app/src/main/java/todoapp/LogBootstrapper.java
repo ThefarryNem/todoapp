@@ -11,6 +11,7 @@ import java.util.Properties;
 import java.util.logging.Level;
 import java.util.logging.LogManager;
 import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
 
 public final class LogBootstrapper {
 	private static final String CONFIG_FILENAME_IN_RESOURCES = "/logging.properties";
@@ -86,7 +87,7 @@ public final class LogBootstrapper {
 					APPEND_LOGS_ON_RESTART // append = false -> truncate on restart
 			);
 			catalinaHandler.setLevel(Level.INFO);
-			catalinaHandler.setFormatter(new java.util.logging.SimpleFormatter());
+			catalinaHandler.setFormatter(new SimpleFormatter());
 			catalinaHandler.setEncoding("UTF-8");
 
 			for (String loggerName : new String[] {

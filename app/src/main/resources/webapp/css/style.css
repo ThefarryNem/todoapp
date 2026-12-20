@@ -1,0 +1,45 @@
+.layout {
+    display: grid;
+    grid-template-columns: 16rem 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.sidebar {
+    border-right: 1px solid #ddd;
+    padding-right: 1rem;
+}
+
+table.notes {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+table.notes th,
+table.notes td {
+    border: 1px solid #ddd;
+    padding: 0.4rem 0.6rem;
+    text-align: left;
+}
+
+table.notes th a {
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.conflict-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.conflict-left,
+.conflict-right {
+    min-width: 0; /* prevent grid children from overflowing */
+}
+
+.conflict-right {
+    border-left: 1px solid #ddd;
+    padding-left: 1rem;
+}

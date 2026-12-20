@@ -1,5 +1,6 @@
 package todoapp;
 
+import java.sql.SQLException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -7,6 +8,8 @@ import org.apache.catalina.LifecycleException;
 
 import todoapp.config.ConfigLoader;
 import todoapp.config.TomlConfigLoader;
+import todoapp.persistence.initializer.SchemaInitializationException;
+import todoapp.persistence.pool.ConnectionPool;
 
 public final class App {
 
@@ -22,13 +25,21 @@ public final class App {
 
 		LOGGER.log(Level.INFO, "Configuration loaded from {0}", configLoader.source());
 
-		var appContext = AppContext.create(appConfig);
+		AppContext appContext;
+		try {
+			appContext = AppContext.create(appConfig);
+		} catch (SchemaInitializationException e) {
+			LOGGER.log(Level.SEVERE, "Failed to initialize schema", e);
+			return;
+		}
 
 		try {
 			TomcatBootstrapper.initTomcat(appContext, appConfig.tomcatConfig());
 		} catch (LifecycleException e) {
 			try {
-				appContext.pool().close();
+				if (appContext.persistence().dataSource() instanceof ConnectionPool pool) {
+					pool.close();
+				}
 			} catch (Exception closeEx) {
 				LOGGER.log(Level.WARNING, "Failed to close connection pool during shutdown", closeEx);
 			}
