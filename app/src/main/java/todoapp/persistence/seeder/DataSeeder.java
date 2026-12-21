@@ -39,14 +39,14 @@ public final class DataSeeder {
 		try {
 			if (userExists(DEMO_EMAIL)) {
 				if (cfg.populate()) {
-					LOGGER.warning("Not seeding the database: already seeded, although enabled by config");
+					LOGGER.warning("Not seeding the database: already seeded, but was required by config");
 				} else {
 					LOGGER.info("Not seeding the database: already seeded");
 				}
 				return;
 			}
 
-			long aliceId = createUser("alice@example.com", DEMO_PASSWORD);
+			long aliceId = createUser(DEMO_EMAIL, DEMO_PASSWORD);
 			long bobId = createUser("bob@example.com", DEMO_PASSWORD);
 			long carolId = createUser("carol@example.com", DEMO_PASSWORD);
 

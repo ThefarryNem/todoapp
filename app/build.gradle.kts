@@ -54,11 +54,18 @@ tasks.withType<Test>().configureEach {
 }
 
 tasks.withType<JavaExec>().configureEach {
+	workingDir = rootProject.projectDir
     systemProperty("project.root", rootProject.projectDir.absolutePath)
 }
 
 sourceSets {
     main {
         output.setResourcesDir(java.destinationDirectory.get().asFile)
+    }
+}
+
+tasks.jar {
+    manifest {
+        attributes["Main-Class"] = application.mainClass.get()
     }
 }

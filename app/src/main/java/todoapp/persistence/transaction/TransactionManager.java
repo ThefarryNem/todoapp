@@ -156,6 +156,11 @@ public final class TransactionManager {
 		void execute(Connection connection) throws E1, E2, E3, SQLException;
 	}
 
+	@FunctionalInterface
+	public interface TransactionRunnable4<E1 extends Exception, E2 extends Exception, E3 extends Exception, E4 extends Exception> {
+		void execute(Connection connection) throws E1, E2, E3, E4, SQLException;
+	}
+
 	public <E extends Exception> void runInTransaction(
 			TransactionRunnable<E> runnable) throws E, TransactionException {
 		this.<E, RuntimeException>runInTransaction2(runnable::execute);
@@ -170,6 +175,15 @@ public final class TransactionManager {
 			TransactionRunnable3<E1, E2, E3> runnable)
 			throws E1, E2, E3, TransactionException {
 		this.<Void, E1, E2, E3>inTransaction3(conn -> {
+			runnable.execute(conn);
+			return null;
+		});
+	}
+
+	public <E1 extends Exception, E2 extends Exception, E3 extends Exception, E4 extends Exception> void runInTransaction4(
+			TransactionRunnable4<E1, E2, E3, E4> runnable)
+			throws E1, E2, E3, E4, TransactionException {
+		this.<Void, E1, E2, E3, E4>inTransaction4(conn -> {
 			runnable.execute(conn);
 			return null;
 		});

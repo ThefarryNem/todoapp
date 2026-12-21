@@ -12,12 +12,14 @@
 	</error-page>
 
 	<session-config>
-		<session-timeout>30</session-timeout>
+		<session-timeout>480</session-timeout>
 		<cookie-config>
 			<http-only>true</http-only>
 			<secure>false</secure> <!-- true when served over HTTPS -->
 		</cookie-config>
 		<tracking-mode>COOKIE</tracking-mode>
 	</session-config>
-
+	<request-character-encoding>
+		UTF-8
+	</request-character-encoding>
 </web-app>

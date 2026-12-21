@@ -140,6 +140,6 @@
         </c:choose>
     </main>
 </div>
-<script src="${pageContext.request.contextPath}/js/app.js"></script>
+<script src="${pageContext.request.contextPath}/js/local-datetime.js"></script>
 </body>
 </html>

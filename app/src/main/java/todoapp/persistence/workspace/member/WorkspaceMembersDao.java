@@ -6,18 +6,21 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import todoapp.domain.workspace.member.Role;
+import todoapp.persistence.SQLState;
 
 public final class WorkspaceMembersDao {
 	public void addUserToWorkspace(
 			Connection connection,
 			long workspaceId,
-			WorkspaceMembersData.AddUser data) throws SQLException {
+			WorkspaceMembersData.AddUser data) throws SQLException, UserAlreadyMemberException {
 		String sql = """
 				INSERT INTO workspace_members (workspace_id, user_id, user_role)
 				VALUES (?, ?, ?)
@@ -27,7 +30,16 @@ public final class WorkspaceMembersDao {
 			statement.setLong(1, workspaceId);
 			statement.setLong(2, data.userId());
 			statement.setString(3, RoleMapper.toDatabaseValue(data.role()));
-			statement.executeUpdate();
+			try (var resultSet = statement.executeQuery()) {
+				if (!resultSet.next()) {
+					throw new SQLException("Creating user returned no row");
+				}
+			} catch (SQLException e) {
+				if (SQLState.DUPLICATE_KEY.equals(e.getSQLState())) {
+					throw new UserAlreadyMemberException(workspaceId, data.userId(), e);
+				}
+				throw e;
+			}
 		}
 	}
 
@@ -55,6 +67,33 @@ public final class WorkspaceMembersDao {
 			}
 		}
 
+		return members;
+	}
+
+	public List<WorkspaceMemberEntity> getAllUsersInWorkspace(
+			Connection connection, long workspaceId, boolean e) throws SQLException {
+
+		String roleCase = Arrays.stream(Role.values())
+				.map(r -> "WHEN '" + RoleMapper.toDatabaseValue(r) + "' THEN " + RoleMapper.getSortValue(r))
+				.collect(Collectors.joining(" ", "CASE user_role ", " END"));
+
+		String sql = """
+				SELECT wm.workspace_id, wm.user_id, u.email, wm.user_role, wm.joined_at
+				FROM workspace_members wm
+				JOIN users u ON u.id = wm.user_id
+				WHERE wm.workspace_id = ?
+				ORDER BY %s DESC, wm.user_id ASC
+				""".formatted(roleCase);
+
+		var members = new ArrayList<WorkspaceMemberEntity>();
+		try (var statement = connection.prepareStatement(sql)) {
+			statement.setLong(1, workspaceId);
+			try (var result = statement.executeQuery()) {
+				while (result.next()) {
+					members.add(map(result));
+				}
+			}
+		}
 		return members;
 	}
 
@@ -153,7 +192,9 @@ public final class WorkspaceMembersDao {
 		try (var statement = connection.prepareStatement(sql)) {
 			statement.setLong(1, workspaceId);
 			statement.setLong(2, userId);
-			return statement.executeUpdate() == 1;
+			int deletedCount = statement.executeUpdate();
+
+			return deletedCount == 1;
 		}
 	}
 

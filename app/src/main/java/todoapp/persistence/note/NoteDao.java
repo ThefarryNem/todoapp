@@ -140,7 +140,7 @@ public final class NoteDao {
 			Connection connection,
 			long noteId,
 			NoteData.Update data,
-			Instant expectedLstUpdatedAt) throws SQLException {
+			Instant expectedLastUpdatedAt) throws SQLException {
 		String sql = """
 				UPDATE notes
 				SET title = ?,
@@ -161,14 +161,16 @@ public final class NoteDao {
 			statement.setString(1, data.title());
 			statement.setString(2, data.body());
 			statement.setString(3, data.description());
-			statement.setObject(6, data.deadline());
+			statement.setObject(4, data.deadline() == null
+					? null
+					: data.deadline().atOffset(ZoneOffset.UTC));
 			statement.setInt(5, PriorityMapper.toDatabaseValue(data.priority()));
 			statement.setString(6, StatusMapper.toDatabaseValue(data.status()));
 			statement.setLong(7, data.actorId());
 			statement.setLong(8, noteId);
-			statement.setObject(9, data.deadline() == null
+			statement.setObject(9, expectedLastUpdatedAt == null
 					? null
-					: data.deadline().atOffset(ZoneOffset.UTC));
+					: expectedLastUpdatedAt.atOffset(ZoneOffset.UTC));
 
 			try (var result = statement.executeQuery()) {
 				return result.next()
@@ -209,8 +211,8 @@ public final class NoteDao {
 	}
 
 	private static NoteEntity map(ResultSet result) throws SQLException {
-		var deadlineOdt = result.getObject("deadline", OffsetDateTime.class);
-		var deadline = deadlineOdt == null ? null : deadlineOdt.toInstant();
+		var deadlineOffsetDateTime = result.getObject("deadline", OffsetDateTime.class);
+		var deadline = deadlineOffsetDateTime == null ? null : deadlineOffsetDateTime.toInstant();
 		return new NoteEntity(
 				result.getLong("id"),
 				result.getLong("workspace_id"),

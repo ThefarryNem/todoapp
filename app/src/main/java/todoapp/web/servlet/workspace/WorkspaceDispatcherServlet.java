@@ -39,9 +39,21 @@ public class WorkspaceDispatcherServlet extends HttpServlet {
 			return;
 		}
 
-		// /{owner}/{name}/notes → workspace detail (GET + POST)
+		// /{owner}/{name}/notes
 		if (parts.length == 3 && "notes".equals(parts[2])) {
 			forwardNamed(req, resp, "workspace-detail");
+			return;
+		}
+
+		// /{owner}/{name}/members
+		if (parts.length == 3 && "members".equals(parts[2])) {
+			forwardNamed(req, resp, "workspace-members");
+			return;
+		}
+
+		// /{owner}/{name}/members/invite
+		if (parts.length == 4 && "members".equals(parts[2]) && "invite".equals(parts[3])) {
+			forwardNamed(req, resp, "workspace-members-invite");
 			return;
 		}
 

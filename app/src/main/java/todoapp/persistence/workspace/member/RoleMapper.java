@@ -26,4 +26,14 @@ public class RoleMapper {
 			default -> throw new SQLException("Unknown workspace role in database: " + value);
 		};
 	}
+
+	public static int getSortValue(Role role) {
+		return switch (role) {
+			case READ_ONLY -> 0;
+			case EDITOR -> 1;
+			case ADMIN -> 2;
+			case OWNER -> 3;
+		};
+	}
+
 }

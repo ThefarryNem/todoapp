@@ -16,7 +16,7 @@
 <div class="layout">
     <aside class="sidebar">
         <h2><fmt:message key="note.detail.metadata"/></h2>
-		<p><fmt:message key="note.detail.number"/><fmt:message key="note.col.number"/><c:out value="${note.noteNumber}"/></p>
+		<p><fmt:message key="note.detail.note"/><c:out value="${note.noteNumber}"/></p>
         <dl>
             <dt><fmt:message key="note.detail.author"/></dt>
             <dd><c:out value="${authorLabel}"/></dd>

@@ -18,6 +18,7 @@ import todoapp.persistence.workspace.DuplicateWorkspaceException;
 import todoapp.persistence.workspace.WorkspaceDao;
 import todoapp.persistence.workspace.WorkspaceData;
 import todoapp.persistence.workspace.WorkspaceEntity;
+import todoapp.persistence.workspace.member.UserAlreadyMemberException;
 import todoapp.persistence.workspace.member.WorkspaceMemberEntity;
 import todoapp.persistence.workspace.member.WorkspaceMembersDao;
 import todoapp.persistence.workspace.member.WorkspaceMembersData;
@@ -56,11 +57,17 @@ public final class WorkspaceService {
 					connection,
 					new WorkspaceData.Create(command.workspaceName(), actorId));
 
-			workspaceMembersDao.addUserToWorkspace(
-					connection,
-					entity.id(),
-					new WorkspaceMembersData.AddUser(actorId, Role.OWNER));
+			try {
 
+				workspaceMembersDao.addUserToWorkspace(
+						connection,
+						entity.id(),
+						new WorkspaceMembersData.AddUser(actorId, Role.OWNER));
+
+			} catch (UserAlreadyMemberException e) {
+				throw new IllegalStateException(
+						"Failed to add owner to the newly created workspace due to UserAlreadyMemberException", e);
+			}
 			return toDomain(entity);
 		});
 	}
@@ -117,22 +124,25 @@ public final class WorkspaceService {
 			WorkspaceCommands.AddMember command,
 			long requestingUserId)
 			throws WorkspaceMembershipRequiredException,
-			CannotAssignOwnerRoleException, WorkspaceAuthorizationException, TransactionException {
+			CannotAssignOwnerRoleException, WorkspaceAuthorizationException, TransactionException,
+			UserAlreadyMemberException {
 
-		WorkspaceMemberTransactionExecutor.runInTransaction(transactionManager, connection -> {
-			authorizationService.requireCanAssignRole(
-					connection,
-					command.workspaceId(),
-					requestingUserId,
-					command.memberRole());
+		transactionManager
+				.<WorkspaceMembershipRequiredException, CannotAssignOwnerRoleException, WorkspaceAuthorizationException, UserAlreadyMemberException>runInTransaction4(
+						connection -> {
+							authorizationService.requireCanAssignRole(
+									connection,
+									command.workspaceId(),
+									requestingUserId,
+									command.memberRole());
 
-			workspaceMembersDao.addUserToWorkspace(
-					connection,
-					command.workspaceId(),
-					new WorkspaceMembersData.AddUser(
-							command.userId(),
-							command.memberRole()));
-		});
+							workspaceMembersDao.addUserToWorkspace(
+									connection,
+									command.workspaceId(),
+									new WorkspaceMembersData.AddUser(
+											command.userId(),
+											command.memberRole()));
+						});
 	}
 
 	public Optional<Role> getUserRole(long workspaceId, long userId) throws TransactionException {
@@ -170,13 +180,15 @@ public final class WorkspaceService {
 			long targetUserId)
 			throws WorkspaceMembershipRequiredException,
 			WorkspaceAuthorizationException, TransactionException {
-		return WorkspaceMemberTransactionExecutor.inAuthorizedWorkspaceTransaction(transactionManager, connection -> {
-			authorizationService.requireCanRemoveMember(
-					connection, workspaceId, requestingUserId, targetUserId);
+		return transactionManager
+				.<Boolean, WorkspaceAuthorizationException, WorkspaceMembershipRequiredException>inTransaction2(
+						connection -> {
+							authorizationService.requireCanRemoveMember(
+									connection, workspaceId, requestingUserId, targetUserId);
 
-			return workspaceMembersDao.removeUserFromWorkspace(
-					connection, workspaceId, targetUserId);
-		});
+							return workspaceMembersDao.removeUserFromWorkspace(
+									connection, workspaceId, targetUserId);
+						});
 	}
 
 	public WorkspaceListing listWorkspacesForUser(long userId) throws TransactionException {

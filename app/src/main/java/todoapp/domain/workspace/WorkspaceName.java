@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 public final class WorkspaceName {
-	public static final int MAX_LENGTH = 100;
+	public static final int MAX_LENGTH = 64;
 	private static final Pattern VALID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._~-]*");
 
 	private final String value;

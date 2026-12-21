@@ -22,20 +22,17 @@ import todoapp.persistence.pool.ConnectionPoolConfig.Secrets;
 import todoapp.security.password.Pbkdf2HasherConfig;
 
 public class TomlConfigLoader implements ConfigLoader {
-
 	@Override
 	public String source() {
 		return TomlConfigLoader.class.getResource("/config.toml").toString();
 	}
 
 	@Override
-	public AppConfig getConfig() throws ConfigParseException {
+	public AppConfig getConfig(Secrets secrets) {
 		TomlParseResult toml = Toml.parse(getTomlString());
 		if (toml.errors().size() > 0) {
 			throw new ConfigParseException("Encountered errors while parsing TOML config file: " + toml.errors());
 		}
-
-		var dotenv = getDotenv();
 
 		try {
 			int dbPort = toIntExact(toml, "database.port");
@@ -61,10 +58,6 @@ public class TomlConfigLoader implements ConfigLoader {
 					toml.getString("database.server"),
 					dbPort,
 					toml.getString("database.name"));
-
-			var secrets = new Secrets(
-					dotenv.get("db_username"),
-					dotenv.get("db_password"));
 
 			var poolConfig = new PoolConfig(initialPoolSize, maxPoolSize);
 
@@ -104,23 +97,6 @@ public class TomlConfigLoader implements ConfigLoader {
 			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		} catch (IOException e) {
 			throw new ConfigParseException("Failed to get configuration TOML file", e);
-		}
-	}
-
-	private Dotenv getDotenv() {
-		Path envFile = Optional.ofNullable(System.getProperty("project.root"))
-				.map(Path::of)
-				.orElse(Path.of("."))
-				.toAbsolutePath()
-				.resolve(".env");
-
-		try {
-			return Dotenv.configure()
-					.directory(envFile.getParent().toString())
-					.filename(envFile.getFileName().toString())
-					.load();
-		} catch (DotenvException e) {
-			throw new ConfigParseException("Failed to load .env file", e);
 		}
 	}
 
