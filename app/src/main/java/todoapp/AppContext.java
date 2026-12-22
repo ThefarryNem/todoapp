@@ -7,6 +7,7 @@ import java.util.logging.Logger;
 import javax.sql.DataSource;
 
 import todoapp.config.AppConfig;
+import todoapp.flags.ParsedFlags;
 import todoapp.persistence.initializer.SchemaInitializer;
 import todoapp.persistence.initializer.SchemaInitializerConfig;
 import todoapp.persistence.note.NoteDao;
@@ -36,18 +37,9 @@ public record AppContext(Persistence persistence, Daos daos, Services services) 
 		private static final Logger LOGGER = Logger.getLogger(Persistence.class.getName());
 
 		public static Persistence create(ConnectionPoolConfig poolCfg,
-				SchemaInitializerConfig schemaInitializerConfig) {
+				SchemaInitializerConfig schemaInitializerConfig, ParsedFlags flags) throws SQLException {
 			DataSource dataSource;
-			try {
-				dataSource = new ConnectionPoolImpl(poolCfg);
-			} catch (SQLException e) {
-				LOGGER.log(Level.SEVERE,
-						"Failed to initialize connection pool: server=" + poolCfg.jdbcUrl().server()
-								+ ", port=" + poolCfg.jdbcUrl().port() + ", db="
-								+ poolCfg.jdbcUrl().databaseName(),
-						e);
-				throw new IllegalStateException("Failed to initialize ConnectionPool", e);
-			}
+			dataSource = new ConnectionPoolImpl(poolCfg);
 
 			LOGGER.log(Level.INFO,
 					"Connection pool initialized: server={0}, port={1,number,#}, databaseName={2}, size={3}-{4}",
@@ -107,8 +99,8 @@ public record AppContext(Persistence persistence, Daos daos, Services services) 
 		}
 	}
 
-	public static AppContext create(AppConfig cfg) {
-		var persistence = Persistence.create(cfg.poolConfig(), cfg.schemaInitializerConfig());
+	public static AppContext create(AppConfig cfg, ParsedFlags flags) throws SQLException {
+		var persistence = Persistence.create(cfg.poolConfig(), cfg.schemaInitializerConfig(), flags);
 		var daos = Daos.create();
 		var services = Services.create(persistence.transactionManager, daos, cfg.hasherConfig());
 

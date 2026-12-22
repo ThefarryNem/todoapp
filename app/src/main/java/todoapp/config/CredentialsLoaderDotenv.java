@@ -18,7 +18,7 @@ public class CredentialsLoaderDotenv implements CredentialsLoader {
 		this.dotenvFilepath = dotenvFilepath;
 	}
 
-	public Secrets getSecrets() {
+	public Secrets getSecrets() throws ConfigParseException {
 		var dotenv = getDotenv(dotenvFilepath);
 
 		var username = dotenv.get("db_username");
@@ -51,7 +51,6 @@ public class CredentialsLoaderDotenv implements CredentialsLoader {
 		return Dotenv.configure()
 				.directory(envFilePath.getParent().toString())
 				.filename(envFilePath.getFileName().toString())
-				.ignoreIfMissing()
 				.load();
 	}
 

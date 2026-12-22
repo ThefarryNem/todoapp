@@ -8,6 +8,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
+import java.util.logging.FileHandler;
 import java.util.logging.Level;
 import java.util.logging.LogManager;
 import java.util.logging.Logger;
@@ -45,7 +46,7 @@ public final class LogBootstrapper {
 		}
 
 		// java.util.logging.FileHandler does not do ${...} substitution,
-		// so resolve ${logging.dir} ourselves before handing the properties to JUL.
+		// so we resolve ${logging.dir} ourselves before handing the properties to JUL.
 		var props = new Properties();
 		try (InputStream in = LogBootstrapper.class.getResourceAsStream(CONFIG_FILENAME_IN_RESOURCES)) {
 			if (in == null) {
@@ -80,7 +81,7 @@ public final class LogBootstrapper {
 		// Separate size-rotating file for the Tomcat loggers.
 		// useParentHandlers=false keeps them out of the app file and the console.
 		try {
-			var catalinaHandler = new java.util.logging.FileHandler(
+			var catalinaHandler = new FileHandler(
 					logDirPath.resolve("catalina%g.log").toString(),
 					MAX_LOG_SIZE_BEFORE_ROTATION, // limit
 					MAX_LOG_FILE_COUNT, // count

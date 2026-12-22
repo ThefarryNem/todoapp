@@ -28,7 +28,7 @@ public class TomlConfigLoader implements ConfigLoader {
 	}
 
 	@Override
-	public AppConfig getConfig(Secrets secrets) {
+	public AppConfig getConfig(Secrets secrets) throws ConfigParseException {
 		TomlParseResult toml = Toml.parse(getTomlString());
 		if (toml.errors().size() > 0) {
 			throw new ConfigParseException("Encountered errors while parsing TOML config file: " + toml.errors());
@@ -89,7 +89,7 @@ public class TomlConfigLoader implements ConfigLoader {
 		}
 	}
 
-	private String getTomlString() {
+	private String getTomlString() throws ConfigParseException {
 		try (InputStream in = TomlConfigLoader.class.getResourceAsStream("/config.toml")) {
 			if (in == null) {
 				throw new IllegalStateException("config.toml not found on classpath");

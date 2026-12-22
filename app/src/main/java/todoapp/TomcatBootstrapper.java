@@ -16,6 +16,8 @@ import org.apache.catalina.startup.Tomcat;
 import org.apache.catalina.webresources.DirResourceSet;
 import org.apache.catalina.webresources.JarResourceSet;
 import org.apache.catalina.webresources.StandardRoot;
+import org.apache.tomcat.util.scan.StandardJarScanFilter;
+import org.apache.tomcat.util.scan.StandardJarScanner;
 
 import todoapp.web.listener.ServicesLoader;
 
@@ -41,6 +43,29 @@ public class TomcatBootstrapper {
 		tomcat.setBaseDir(base.toString());
 
 		Context ctx = tomcat.addContext("", docBase.toString());
+
+		StandardJarScanner scanner = (StandardJarScanner) ctx.getJarScanner();
+		StandardJarScanFilter filter = (StandardJarScanFilter) scanner.getJarScanFilter();
+
+		String extraTldSkips = String.join(",",
+				"postgresql-*.jar",
+				"tomcat-annotations-api-*.jar",
+				"tomcat-embed-jasper-*.jar",
+				"tomcat-embed-core-*.jar",
+				"jakarta.servlet.jsp.jstl-api-*.jar",
+				"jakarta.servlet-api-*.jar",
+				"tomlj-*.jar",
+				"dotenv-java-*.jar",
+				"checker-qual-*.jar",
+				"tomcat-embed-el-*.jar",
+				"ecj-*.jar",
+				"jakarta.el-api-*.jar");
+
+		String existingTldSkips = filter.getTldSkip();
+		filter.setTldSkip(
+				existingTldSkips == null || existingTldSkips.isBlank()
+						? extraTldSkips
+						: existingTldSkips + "," + extraTldSkips);
 
 		var resourcesRoot = new StandardRoot(ctx);
 		var classLoader = Thread.currentThread().getContextClassLoader();
