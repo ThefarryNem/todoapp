@@ -19,8 +19,12 @@
 <body class="page note-detail-page">
 <div class="layout note-detail">
     <aside class="sidebar">
-        <h2><fmt:message key="note.detail.metadata"/></h2>
-		<p><fmt:message key="note.detail.note"/><c:out value="${note.noteNumber}"/></p>
+		<div class="note-heading">
+			<h2><fmt:message key="note.detail.metadata"/></h2>
+			<p class="note-heading__meta">
+				<fmt:message key="note.detail.note"/><c:out value="${note.noteNumber}"/>
+			</p>
+		</div>
 		<section>
 			<h3><fmt:message key="note.col.createdAt"/></h3>
 			<p><c:out value="${authorLabel}"/></p>

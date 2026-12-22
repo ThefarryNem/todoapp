@@ -54,3 +54,20 @@
 @media (max-width: 48rem) {
     .note-detail { grid-template-columns: 1fr; }
 }
+
+.note-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.note-heading h2,
+.note-heading__meta {
+    margin: 0;
+}
+
+.note-heading__meta {
+    color: #777;
+}
+
