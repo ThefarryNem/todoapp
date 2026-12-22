@@ -1,0 +1,56 @@
+.note-detail {
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+    gap: clamp(1.25rem, 3vw, 2rem);
+    width: min(100%, 76rem);
+    margin: 0 auto;
+    align-items: stretch;
+}
+
+.note-detail .sidebar { background: var(--color-surface); }
+
+.note-detail .sidebar h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+
+.note-detail .sidebar > p:first-of-type {
+    margin: 0 0 1.25rem;
+    color: var(--color-muted);
+}
+
+.note-detail__main { min-width: 0; }
+
+.note-detail__main > h1 {
+    margin: 0 0 1.5rem;
+    overflow-wrap: anywhere;
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    line-height: 1.2;
+}
+
+.note-detail__main > p { margin: 0.75rem 0; line-height: 1.6; }
+.note-detail__main > p strong { color: var(--color-text-strong); }
+.note-detail__main > h2 { margin: 2rem 0 0.75rem; font-size: 1.2rem; }
+
+.note-detail__main pre {
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font: inherit;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.note-detail__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.note-detail__actions form { margin: 0; }
+
+@media (max-width: 48rem) {
+    .note-detail { grid-template-columns: 1fr; }
+}

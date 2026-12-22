@@ -1,0 +1,36 @@
+.note-form {
+    width: min(100%, 46rem);
+    margin: 0 auto;
+    box-shadow: var(--shadow-card);
+}
+
+.note-form h1 {
+    margin: 0 0 1.5rem;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    line-height: 1.2;
+}
+
+.note-form__fields { display: grid; gap: 1.15rem; }
+
+.note-form__actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.35rem;
+}
+
+.note-form__actions .button { min-height: 2.75rem; }
+
+.note-form__cancel {
+    color: var(--color-accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.note-form__cancel:hover { text-decoration: underline; }
+
+@media (max-width: 32rem) {
+    .note-form__actions { align-items: stretch; flex-direction: column; }
+    .note-form__actions .button { width: 100%; }
+    .note-form__cancel { padding: 0.5rem; text-align: center; }
+}

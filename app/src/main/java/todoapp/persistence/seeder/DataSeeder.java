@@ -12,6 +12,7 @@ import todoapp.domain.workspace.WorkspaceName;
 import todoapp.domain.workspace.member.Role;
 import todoapp.persistence.initializer.SchemaInitializationException;
 import todoapp.persistence.initializer.SchemaInitializerConfig;
+import todoapp.persistence.transaction.TransactionManager;
 import todoapp.service.note.NoteCommands;
 import todoapp.service.user.UserCommands;
 import todoapp.service.workspace.WorkspaceCommands;
@@ -48,7 +49,7 @@ public final class DataSeeder {
 
 			long aliceId = createUser(DEMO_EMAIL, DEMO_PASSWORD);
 			long bobId = createUser("bob@example.com", DEMO_PASSWORD);
-			long carolId = createUser("carol@example.com", DEMO_PASSWORD);
+			createUser("carol@example.com", DEMO_PASSWORD);
 
 			long schoolId = createWorkspace(aliceId, "school");
 			long personalId = createWorkspace(aliceId, "personal");
@@ -82,8 +83,7 @@ public final class DataSeeder {
 
 			// carol is intentionally not a member of any workspace — useful
 			// for exercising the "not a member" rejection path.
-			LOGGER.log(Level.INFO, "Demo data seeded: alice={0}, bob={1}, carol={2}",
-					new Object[] { aliceId, bobId, carolId });
+			LOGGER.log(Level.INFO, "Demo data seeded");
 
 		} catch (Exception e) {
 			throw new SchemaInitializationException("Failed to seed demo data", e);

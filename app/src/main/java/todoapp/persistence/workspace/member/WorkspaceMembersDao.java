@@ -30,16 +30,7 @@ public final class WorkspaceMembersDao {
 			statement.setLong(1, workspaceId);
 			statement.setLong(2, data.userId());
 			statement.setString(3, RoleMapper.toDatabaseValue(data.role()));
-			try (var resultSet = statement.executeQuery()) {
-				if (!resultSet.next()) {
-					throw new SQLException("Creating user returned no row");
-				}
-			} catch (SQLException e) {
-				if (SQLState.DUPLICATE_KEY.equals(e.getSQLState())) {
-					throw new UserAlreadyMemberException(workspaceId, data.userId(), e);
-				}
-				throw e;
-			}
+			statement.executeUpdate();
 		}
 	}
 

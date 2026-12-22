@@ -5,44 +5,45 @@
 <%@ page import="todoapp.web.note.PriorityMapper" %>
 <%@ page import="todoapp.web.note.StatusMapper" %>
 <fmt:setBundle basename="MessagesBundle"/>
+<fmt:message key="note.detail.delete.confirm" var="deleteConfirm"/>
 <!DOCTYPE html>
 <html lang="${pageContext.request.locale.language}">
 <head>
     <meta charset="UTF-8">
     <title><c:out value="${note.title}"/></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
+	<link rel="stylesheet" href="${pageContext.request.contextPath}/css/workspaces/notes/detail.css">
+	<script src="${pageContext.request.contextPath}/js/local-datetime.js" defer></script>
+	<script src="${pageContext.request.contextPath}/js/remove-confirmation.js" defer></script>
 </head>
-<body>
-<div class="layout">
+<body class="page note-detail-page">
+<div class="layout note-detail">
     <aside class="sidebar">
         <h2><fmt:message key="note.detail.metadata"/></h2>
 		<p><fmt:message key="note.detail.note"/><c:out value="${note.noteNumber}"/></p>
-        <dl>
-            <dt><fmt:message key="note.detail.author"/></dt>
-            <dd><c:out value="${authorLabel}"/></dd>
-            <dt><fmt:message key="note.col.createdAt"/></dt>
-            <dt><fmt:message key="note.col.createdAt"/></dt>
-			<dd>
-				<time class="local-time" datetime="<c:out value='${createdAtIso}'/>">
-					<c:out value="${createdAtIso}"/>
-				</time>
-			</dd>
-			<dd><c:out value="${lastEditorLabel}"/></dd>
-            <dt><fmt:message key="note.col.lastUpdatedAt"/></dt>
-			<dd>
-				<time class="local-time" datetime="<c:out value='${lastUpdatedAtIso}'/>">
-					<c:out value="${lastUpdatedAtIso}"/>
-				</time>
-			</dd>
-        </dl>
-        <p>
+		<section>
+			<h3><fmt:message key="note.col.createdAt"/></h3>
+			<p><c:out value="${authorLabel}"/></p>
+			<time class="local-time" datetime="<c:out value='${createdAtIso}'/>">
+				<c:out value="${createdAtIso}"/>
+			</time>
+		</section>
+
+		<section>
+			<h3><fmt:message key="note.col.lastUpdatedAt"/></h3>
+			<p><c:out value="${lastEditorLabel}"/></p>
+			<time class="local-time" datetime="<c:out value='${lastUpdatedAtIso}'/>">
+				<c:out value="${lastUpdatedAtIso}"/>
+			</time>
+		</section>
+		<p>
             <a href="${pageContext.request.contextPath}/workspaces/${workspace.ownerId}/${workspace.workspaceName.value()}/notes">
                 <fmt:message key="note.detail.back"/>
             </a>
         </p>
     </aside>
 
-    <main>
+	<main class="card note-detail__main">
         <h1><c:out value="${note.title}"/></h1>
 
         <p><strong><fmt:message key="note.field.priority"/>:</strong>
@@ -54,30 +55,36 @@
             <p><strong><fmt:message key="note.field.description"/>:</strong>
                 <c:out value="${note.description}"/></p>
         </c:if>
-        <c:if test="${not empty deadlineIso}">
-            <p>
+
+		<c:if test="${not empty deadlineIso}">
+			<p>
 				<strong><fmt:message key="note.field.deadline"/>:</strong>
-                <time class="local-time" datetime="<c:out value='${deadlineIso}'/>">
-					<c:out value="${deadlineIso}"/></p>
+				<time class="local-time" datetime="<c:out value='${deadlineIso}'/>">
+						<c:out value="${deadlineIso}"/>
 				</time>
 			</p>
-        </c:if>
+		</c:if>
 
         <h2><fmt:message key="note.field.body"/></h2>
         <pre><c:out value="${note.body}"/></pre>
 
-        <c:if test="${canEdit}">
-            <a href="${pageContext.request.contextPath}/workspaces/${workspace.ownerId}/${workspace.workspaceName.value()}/notes/${note.noteNumber}/edit">
-                <fmt:message key="note.detail.edit"/>
-            </a>
-            <form method="post"
-                  action="${pageContext.request.contextPath}/workspaces/${workspace.ownerId}/${workspace.workspaceName.value()}/notes/${note.noteNumber}/delete"
-                  onsubmit="return confirm('<fmt:message key="note.detail.delete.confirm"/>');">
-                <button type="submit"><fmt:message key="note.detail.delete"/></button>
-            </form>
-        </c:if>
+		<c:if test="${canEdit}">
+			<div class="note-detail__actions">
+				<a class="button"
+				href="${pageContext.request.contextPath}/workspaces/${workspace.ownerId}/${workspace.workspaceName.value()}/notes/${note.noteNumber}/edit">
+					<fmt:message key="note.detail.edit"/>
+				</a>
+
+				<form method="post"
+					action="${pageContext.request.contextPath}/workspaces/${workspace.ownerId}/${workspace.workspaceName.value()}/notes/${note.noteNumber}/delete"
+					data-confirm="${fn:escapeXml(deleteConfirm)}">
+					<button class="button button--danger" type="submit">
+						<fmt:message key="note.detail.delete"/>
+					</button>
+				</form>
+			</div>
+		</c:if>
     </main>
 </div>
-<script src="${pageContext.request.contextPath}/js/local-datetime.js"></script>
 </body>
 </html>

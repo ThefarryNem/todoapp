@@ -1,3 +1,170 @@
+:root {
+    --color-text: #202938;
+    --color-text-strong: #344054;
+    --color-muted: #667085;
+    --color-border: #d8dee8;
+    --color-input-border: #c8d0dc;
+    --color-accent: #2457a7;
+    --color-danger: #b42318;
+
+    --color-surface: #fff;
+    --color-surface-alt: #f8fafc;
+    --color-surface-zebra: #fafbfd;
+    --color-surface-hover: #f2f6fc;
+    --color-page-bg: #f4f6fa;
+    --color-header-bg: #edf2f8;
+
+    --color-error-bg: #fff1f2;
+    --color-error-border: #f1aeb5;
+    --color-error-text: #842029;
+
+    --radius-sm: 0.45rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 0.9rem;
+
+    --shadow-card: 0 0.75rem 2rem rgb(32 41 56 / 8%);
+    --shadow-card-sm: 0 0.5rem 1.5rem rgb(32 41 56 / 5%);
+
+    --focus-ring: 3px solid rgb(36 87 167 / 30%);
+    --field-focus-ring: 3px solid rgb(36 87 167 / 18%);
+
+    /* Legacy aliases — kept so any rule not yet migrated still resolves. */
+    --members-border: var(--color-border);
+    --members-header: var(--color-header-bg);
+    --members-text: var(--color-text);
+    --members-muted: var(--color-muted);
+    --members-accent: var(--color-accent);
+}
+
+.page, .page *,
+.card, .card *,
+.workspace-detail, .workspace-detail *,
+.note-detail, .note-detail *,
+.members-page, .members-page *,
+.invite-page, .invite-page *,
+.note-edit__layout, .note-edit__layout *,
+.new-workspace-page, .new-workspace-page * {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--color-text);
+    background: var(--color-page-bg);
+}
+
+/* ===================== Page shell ===================== */
+.page {
+    min-height: 100vh;
+    padding: clamp(1rem, 4vw, 3rem);
+    box-sizing: border-box;
+}
+
+/* ===================== Card ===================== */
+.card {
+    padding: clamp(1.25rem, 4vw, 2rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card-sm);
+}
+
+/* ===================== Buttons ===================== */
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.7rem;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover { filter: brightness(0.94); }
+
+.button--secondary {
+    border-color: var(--color-input-border);
+    background: var(--color-surface);
+    color: var(--color-text-strong);
+}
+
+.button--danger {
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+}
+
+/* ===================== Focus rings ===================== */
+.button:focus-visible,
+.members-table select:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.auth-footer a:focus-visible,
+.workspaces-list a:focus-visible,
+.note-detail .sidebar a:focus-visible,
+.note-edit__footer a:focus-visible,
+.note-form__cancel:focus-visible,
+.new-workspace__cancel:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 3px;
+    border-radius: 0.2rem;
+}
+
+/* ===================== Fields ===================== */
+.field {
+    display: grid;
+    align-content: start;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.field label {
+    color: var(--color-text-strong);
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.field input:not([type="hidden"]),
+.field textarea,
+.field select {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--color-input-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+}
+
+.field textarea { min-height: 10rem; resize: vertical; }
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+    border-color: var(--color-accent);
+    outline: var(--field-focus-ring);
+}
+
+/* ===================== Error summaries ===================== */
+.form-errors {
+    margin: 0 0 1.25rem;
+    padding: 0.85rem 1rem 0.85rem 2.25rem;
+    border: 1px solid var(--color-error-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-error-bg);
+    color: var(--color-error-text);
+}
+
+/* ===================== Layout primitives ===================== */
 .layout {
     display: grid;
     grid-template-columns: 16rem 1fr;
@@ -10,36 +177,104 @@
     padding-right: 1rem;
 }
 
-table.notes {
-    border-collapse: collapse;
-    width: 100%;
-}
-
-table.notes th,
-table.notes td {
-    border: 1px solid #ddd;
-    padding: 0.4rem 0.6rem;
-    text-align: left;
-}
-
-table.notes th a {
-    text-decoration: underline;
-    cursor: pointer;
-}
-
 .conflict-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1.5rem;
     align-items: start;
 }
 
 .conflict-left,
-.conflict-right {
-    min-width: 0; /* prevent grid children from overflowing */
-}
+.conflict-right { min-width: 0; }
 
 .conflict-right {
     border-left: 1px solid #ddd;
     padding-left: 1rem;
 }
+
+/* ===================== Tables ===================== */
+table.notes,
+.members-table {
+    width: 100%;
+    background: var(--color-surface);
+}
+
+table.notes { min-width: 54rem; border-collapse: collapse; }
+
+.members-table {
+    min-width: 46rem;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+table.notes th,
+table.notes td,
+.members-table th,
+.members-table td {
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: top;
+}
+
+table.notes th,
+.members-table th {
+    background: var(--color-header-bg);
+    color: var(--color-text-strong);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+table.notes tbody tr:nth-child(even),
+.members-table tbody tr:nth-child(even) { background: var(--color-surface-zebra); }
+
+.members-table tbody tr:hover { background: var(--color-surface-hover); }
+.members-table tbody tr:last-child td { border-bottom: 0; }
+
+table.notes th a {
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* ===================== Detail sidebars ===================== */
+.workspace-detail .sidebar,
+.note-detail .sidebar {
+    padding: 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.workspace-detail .sidebar h2,
+.note-detail .sidebar h2 { margin-top: 0; }
+
+.workspace-detail .sidebar dl,
+.note-detail .sidebar dl {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+    margin: 0;
+}
+
+.workspace-detail .sidebar dt,
+.note-detail .sidebar dt {
+    color: var(--color-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.workspace-detail .sidebar dd,
+.note-detail .sidebar dd {
+    margin: 0 0 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+.workspace-detail .sidebar a,
+.note-detail .sidebar a {
+    color: var(--color-accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.workspace-detail .sidebar a:hover,
+.note-detail .sidebar a:hover { text-decoration: underline; }

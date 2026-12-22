@@ -1,0 +1,96 @@
+.note-edit__title {
+    width: min(100%, 76rem);
+    margin: 0 auto 1.25rem;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.note-edit__layout { width: min(100%, 76rem); margin: 0 auto; }
+.note-edit__layout:not(.conflict-grid) { max-width: 48rem; }
+
+.note-edit__form { display: grid; gap: 1rem; }
+.note-edit__form > .button { justify-self: start; }
+.note-edit__errors { width: min(100%, 76rem); margin-inline: auto; }
+
+.note-edit__layout.conflict-grid { gap: 1.25rem; align-items: stretch; }
+
+.conflict-grid > .conflict-left,
+.conflict-grid > .conflict-right {
+    display: grid;
+    grid-row: 1 / span 7;
+    grid-template-rows: subgrid;
+}
+
+.conflict-grid > .conflict-left { grid-column: 1; }
+.conflict-grid > .conflict-right { grid-column: 2; }
+
+.note-edit__current {
+    position: relative;
+    padding-top: 3.25rem;           /* room for the h2 above the grid */
+}
+
+.note-edit__current-title {
+    position: absolute;
+    top: 1rem;
+    left: clamp(1rem, 3vw, 1.5rem);
+    right: clamp(1rem, 3vw, 1.5rem);
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.note-edit__spacer {
+    min-height: 2.7rem;             /* matches .button min-height */
+}
+
+.note-edit__value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+.note-edit__value strong {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--color-text-strong);
+    font-size: 0.92rem;
+}
+
+.note-edit__value pre {
+    max-height: 16rem;
+    margin: 0;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: inherit;
+}
+
+.note-edit__footer { width: min(100%, 76rem); margin: 1rem auto 0; }
+
+.note-edit__footer a {
+    color: var(--color-accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.note-edit__footer a:hover { text-decoration: underline; }
+
+.note-edit__field textarea.auto-grow {
+    min-height: 2.65rem;
+    overflow-y: hidden;
+    resize: none;
+}
+
+@media (max-width: 48rem) {
+    .note-edit__layout.conflict-grid { grid-template-columns: 1fr; }
+
+    .conflict-grid > .conflict-left,
+	.conflict-grid > .conflict-left,
+	.conflict-grid > .conflict-right {
+		display: grid;
+		grid-row: 1 / -1;
+		grid-template-rows: subgrid;
+	}
+
+    .conflict-grid > .conflict-right {
+        border-top: 1px solid var(--color-border);
+    }
+}

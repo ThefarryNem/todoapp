@@ -1,0 +1,33 @@
+.invite-page {
+    width: calc(100% - 2rem);
+    max-width: 34rem;
+    margin: 3rem auto;
+    color: var(--color-text);
+}
+
+.invite-page__header { margin-bottom: 1.25rem; text-align: center; }
+
+.invite-page__header h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.invite-page__workspace { margin: 0.4rem 0 0; color: var(--color-muted); }
+
+/* Optional: delete if you accept the shared --shadow-card-sm on .card */
+.invite-card { box-shadow: 0 4px 16px rgb(16 24 40 / 7%); }
+
+.invite-form { display: grid; gap: 1.25rem; }
+
+.invite-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+}
+
+@media (max-width: 30rem) {
+    .invite-page { margin: 1.5rem auto; }
+    .invite-form__actions { align-items: stretch; flex-direction: column; }
+}

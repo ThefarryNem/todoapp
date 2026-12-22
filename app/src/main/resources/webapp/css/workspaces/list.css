@@ -1,0 +1,53 @@
+.members-page {
+    max-width: 76rem;
+    margin: 2rem auto;
+    padding: 0 1.25rem;
+    color: var(--color-text);
+}
+
+.members-page__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.members-page__header h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); }
+
+.members-page__workspace { color: var(--color-muted); font-weight: 400; }
+
+.members-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 0.65rem;
+    background: var(--color-surface);
+    box-shadow: 0 2px 8px rgb(16 24 40 / 5%);
+}
+
+.members-table__form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.members-table select {
+    min-height: 2.4rem;
+    padding: 0.4rem 2rem 0.4rem 0.65rem;
+    border: 1px solid var(--color-input-border);
+    border-radius: 0.4rem;
+    background: var(--color-surface);
+    color: inherit;
+    font: inherit;
+}
+
+.members-table__muted { color: var(--color-muted); }
+.members-page__footer { margin-top: 1.25rem; }
+
+@media (max-width: 40rem) {
+    .members-page { margin: 1.25rem auto; padding: 0 0.75rem; }
+    .members-page__header { align-items: flex-start; flex-direction: column; }
+    .members-table th, .members-table td { padding: 0.7rem 0.75rem; }
+}

@@ -23,12 +23,12 @@ public class CredentialsLoaderDotenv implements CredentialsLoader {
 
 		var username = dotenv.get("db_username");
 		if (username == null) {
-			throw new ConfigParseException("Failed to load db_username");
+			throw new ConfigParseException("Failed to load db_username from " + source());
 		}
 
 		var password = dotenv.get("db_password");
 		if (password == null) {
-			throw new ConfigParseException("Failed to load db_password");
+			throw new ConfigParseException("Failed to load db_password from " + source());
 		}
 
 		return new Secrets(username, password);

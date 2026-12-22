@@ -226,7 +226,7 @@ public final class WorkspaceAuthorizationService {
 				if (targetRole == Role.OWNER) {
 					yield List.of();
 				}
-				yield List.of(Role.READ_ONLY, Role.EDITOR, Role.OWNER);
+				yield List.of(Role.READ_ONLY, Role.EDITOR, Role.ADMIN);
 			}
 			case ADMIN -> {
 				if (targetRole == Role.ADMIN) {
